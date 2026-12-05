@@ -12,6 +12,7 @@ import {
 
 import Navbar from '../components/Navbar';
 import SecureDocumentViewer from '../components/SecureDocumentViewer';
+import { useToast } from '../context/ToastContext';
 import {
   downloadDocument,
   getIncomingAllocations,
@@ -50,6 +51,7 @@ function claimProgress(status) {
 }
 
 export default function LegacyAccess() {
+  const toast = useToast();
   const [allocations, setAllocations] = useState([]);
   const [claims, setClaims] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -113,8 +115,11 @@ export default function LegacyAccess() {
       anchor.click();
       anchor.remove();
       URL.revokeObjectURL(url);
+      toast.success('Legacy document downloaded.');
     } catch (error) {
-      setMessage(error.message || 'Unable to download legacy document.');
+      const msg = error?.message || 'Unable to download legacy document.';
+      setMessage(msg);
+      toast.error(msg);
     }
   };
 
@@ -132,7 +137,9 @@ export default function LegacyAccess() {
     const lawyerId = selectedLawyerByClaim[claimId];
 
     if (!lawyerId) {
-      setMessage('Select an available lawyer.');
+      const msg = 'Select an available lawyer.';
+      setMessage(msg);
+      toast.warning(msg);
       return;
     }
 
@@ -141,11 +148,15 @@ export default function LegacyAccess() {
 
     try {
       await selectClaimLawyer(claimId, lawyerId);
-      setMessage('Lawyer selected. Your claim is now under lawyer review.');
+      const msg = 'Lawyer selected. Your claim is now under lawyer review.';
+      setMessage(msg);
+      toast.success(msg);
       await refresh();
       window.dispatchEvent(new Event('nextgen:notifications-changed'));
     } catch (error) {
-      setMessage(error.message || 'Unable to select lawyer.');
+      const msg = error?.message || 'Unable to select lawyer.';
+      setMessage(msg);
+      toast.error(msg);
     } finally {
       setLawyerLoadingId(null);
     }
@@ -155,7 +166,9 @@ export default function LegacyAccess() {
     event.preventDefault();
 
     if (!form.deathCertificate || !form.identityProof) {
-      setMessage('Death certificate and identity proof are required.');
+      const msg = 'Death certificate and identity proof are required.';
+      setMessage(msg);
+      toast.warning(msg);
       return;
     }
 
@@ -172,7 +185,9 @@ export default function LegacyAccess() {
         supportingDocument: form.supportingDocument,
       });
 
-      setMessage('Legacy access claim submitted for review.');
+      const msg = 'Legacy access claim submitted for review.';
+      setMessage(msg);
+      toast.success(msg);
       setClaimingId(null);
       setForm({
         identityProofType: 'AADHAAR',
@@ -185,6 +200,7 @@ export default function LegacyAccess() {
       window.dispatchEvent(new Event('nextgen:notifications-changed'));
     } catch (error) {
       setMessage(error.message);
+      toast.error(error?.message || 'Unable to submit legacy claim.');
     } finally {
       setSubmitting(false);
     }
@@ -283,14 +299,14 @@ export default function LegacyAccess() {
                             <p className="text-xs text-slate-500">
                               Claim status: <strong>{claim.status}</strong>
                             </p>
-                            <div className="mt-3 grid gap-2 sm:grid-cols-4">
+                            <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                               {progress.steps.map((step, index) => {
                                 const done = index < progress.completed;
                                 return (
                                   <div
                                     key={step.key}
                                     className={
-                                      'rounded-xl border px-3 py-2 text-xs ' +
+                                      'whitespace-nowrap rounded-xl border px-2.5 py-1.5 text-[11px] font-medium ' +
                                       (done
                                         ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
                                         : progress.rejected

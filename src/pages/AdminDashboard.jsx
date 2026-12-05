@@ -31,6 +31,7 @@ import { useNavigate } from 'react-router-dom';
 
 import Navbar from '../components/Navbar';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 
 import {
   approveUser,
@@ -121,6 +122,7 @@ function formatFileSize(bytes) {
 
 export default function AdminDashboard() {
   const { user } = useAuth();
+  const toast = useToast();
   const navigate = useNavigate();
 
   const [pending, setPending] = useState([]);
@@ -323,10 +325,15 @@ export default function AdminDashboard() {
 
     try {
       await approveUser(item.id);
-      setPendingSuccess(`Registration for ${item.name} (${item.role}) approved successfully. Account is now active.`);
+      const msg = `Registration for ${item.name} (${item.role}) approved successfully. Account is now active.`;
+      setPendingSuccess(msg);
+      toast.success(msg);
+      window.dispatchEvent(new Event('nextgen:notifications-changed'));
       await refreshAll();
     } catch (err) {
-      setPendingError(err.message || 'Failed to approve registration.');
+      const msg = err?.message || 'Failed to approve registration.';
+      setPendingError(msg);
+      toast.error(msg);
     } finally {
       setActionLoadingId(null);
     }
@@ -355,10 +362,15 @@ export default function AdminDashboard() {
 
     try {
       await rejectUser(item.id, reason);
-      setPendingSuccess(`Registration for ${item.name} has been rejected.`);
+      const msg = `Registration for ${item.name} has been rejected.`;
+      setPendingSuccess(msg);
+      toast.error(msg, { title: 'Rejected' });
+      window.dispatchEvent(new Event('nextgen:notifications-changed'));
       await refreshAll();
     } catch (err) {
-      setPendingError(err.message || 'Failed to reject registration.');
+      const msg = err?.message || 'Failed to reject registration.';
+      setPendingError(msg);
+      toast.error(msg);
     } finally {
       setActionLoadingId(null);
     }
@@ -429,10 +441,11 @@ export default function AdminDashboard() {
           60000
         );
       } catch (err) {
-        setPendingError(
-          err.message ||
-            `Unable to open ${label}.`
-        );
+        const msg =
+          err?.message ||
+            `Unable to open ${label}.`;
+        setPendingError(msg);
+        toast.error(msg);
       } finally {
         setDocumentLoadingId(null);
       }
@@ -465,10 +478,15 @@ export default function AdminDashboard() {
         item.id,
         nextStatus
       );
-      setAccountsSuccess(`${item.name}'s account status updated to ${nextStatus}.`);
+      const msg = `${item.name}'s account status updated to ${nextStatus}.`;
+      setAccountsSuccess(msg);
+      toast.success(msg);
+      window.dispatchEvent(new Event('nextgen:notifications-changed'));
       await loadAccounts();
     } catch (err) {
-      setAccountsError(err.message || 'Unable to update account status.');
+      const msg = err?.message || 'Unable to update account status.';
+      setAccountsError(msg);
+      toast.error(msg);
     } finally {
       setActionLoadingId(null);
     }
@@ -491,7 +509,7 @@ export default function AdminDashboard() {
                 Administration
               </div>
 
-              <h1 className="mt-4 text-3xl font-bold tracking-[-0.03em] sm:text-4xl">
+              <h1 className="mt-4 text-2xl font-bold tracking-[-0.03em] sm:text-3xl">
                 Account control center
               </h1>
 
@@ -544,7 +562,7 @@ export default function AdminDashboard() {
         </section>
 
         {/* STATS */}
-        <section className="mb-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <section className="mb-7 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           <StatCard
             icon={Clock3}
             label="Pending review"
@@ -701,7 +719,7 @@ export default function AdminDashboard() {
                   onClick={() =>
                     setPendingFilter(value)
                   }
-                  className={`h-9 rounded-xl border px-3 text-xs font-semibold transition ${
+                  className={`h-9 shrink-0 whitespace-nowrap rounded-xl border px-3 text-xs font-semibold transition ${
                     pendingFilter === value
                       ? 'border-amber-300 bg-amber-100 text-amber-900'
                       : 'border-amber-200 bg-white text-amber-700 hover:bg-amber-50'
@@ -715,7 +733,7 @@ export default function AdminDashboard() {
                 type="button"
                 onClick={loadPending}
                 disabled={pendingLoading}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-amber-200 bg-white px-3 text-xs font-semibold text-amber-700 transition hover:bg-amber-50 disabled:opacity-50"
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-200 bg-white px-3 text-xs font-semibold text-amber-700 transition hover:bg-amber-50 disabled:opacity-50"
               >
                 <RefreshCw
                   size={13}
@@ -1195,26 +1213,26 @@ function StatCard({
   };
 
   return (
-    <div className="rounded-2xl border border-white bg-white p-5 shadow-sm ring-1 ring-slate-100 transition hover:-translate-y-0.5 hover:shadow-md">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
+    <div className="rounded-2xl border border-white bg-white p-4 shadow-sm ring-1 ring-slate-100 transition hover:-translate-y-0.5 hover:shadow-md">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="truncate text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
             {label}
           </p>
-          <p className="mt-2 text-3xl font-bold text-slate-900">
+          <p className="mt-1.5 text-2xl font-bold text-slate-900">
             {value}
           </p>
-          <p className="mt-1 text-xs text-slate-400">
+          <p className="mt-1 text-xs leading-4 text-slate-400">
             {helper}
           </p>
         </div>
 
         <div
-          className={`flex h-11 w-11 items-center justify-center rounded-xl ring-1 ${
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1 ${
             accents[accent] || accents.indigo
           }`}
         >
-          <Icon size={20} />
+          <Icon size={18} />
         </div>
       </div>
     </div>

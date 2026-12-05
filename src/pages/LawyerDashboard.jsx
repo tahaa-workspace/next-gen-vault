@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 
 import Navbar from '../components/Navbar';
+import { useToast } from '../context/ToastContext';
 
 import {
   getAdditionalClaimFile,
@@ -186,6 +187,7 @@ export default function LawyerDashboard() {
     setLoading,
   ] = useState(true);
 
+  const toast = useToast();
   const [
     workingId,
     setWorkingId,
@@ -362,13 +364,19 @@ export default function LawyerDashboard() {
         setIsAvailable(
           result.isAvailable
         );
+        toast.info(
+          result.isAvailable
+            ? 'You are now marked as available for new cases.'
+            : 'You are now marked as unavailable for new cases.'
+        );
 
       } catch (err) {
 
-        setError(
+        const msg =
           err.message ||
-          'Unable to update availability.'
-        );
+          'Unable to update availability.';
+        setError(msg);
+        toast.error(msg);
 
       } finally {
 
@@ -490,10 +498,11 @@ export default function LawyerDashboard() {
 
       } catch (err) {
 
-        setError(
+        const msg =
           err.message ||
-          'Unable to open claim document.'
-        );
+          'Unable to open claim document.';
+        setError(msg);
+        toast.error(msg);
 
       }
 
@@ -525,9 +534,10 @@ export default function LawyerDashboard() {
         !message.trim()
       ) {
 
-        setError(
-          'Please specify what the Claimant must provide.'
-        );
+        const msg =
+          'Please specify what the Claimant must provide.';
+        setError(msg);
+        toast.warning(msg);
 
         return;
       }
@@ -545,14 +555,17 @@ export default function LawyerDashboard() {
           message.trim()
         );
 
+        toast.info('Information request sent to claimant.');
+        window.dispatchEvent(new Event('nextgen:notifications-changed'));
         await load();
 
       } catch (err) {
 
-        setError(
+        const msg =
           err.message ||
-          'Unable to request more information.'
-        );
+          'Unable to request more information.';
+        setError(msg);
+        toast.error(msg);
 
       } finally {
 
@@ -590,9 +603,10 @@ export default function LawyerDashboard() {
         !remarks.trim()
       ) {
 
-        setError(
-          'A rejection reason is required.'
-        );
+        const msg =
+          'A rejection reason is required.';
+        setError(msg);
+        toast.warning(msg);
 
         return;
       }
@@ -621,14 +635,17 @@ export default function LawyerDashboard() {
           remarks.trim()
         );
 
+        toast.error('Legacy claim rejected.', { title: 'Rejected' });
+        window.dispatchEvent(new Event('nextgen:notifications-changed'));
         await load();
 
       } catch (err) {
 
-        setError(
+        const msg =
           err.message ||
-          'Unable to reject the claim.'
-        );
+          'Unable to reject the claim.';
+        setError(msg);
+        toast.error(msg);
 
       } finally {
 
@@ -687,14 +704,17 @@ export default function LawyerDashboard() {
           remarks
         );
 
+        toast.success('Claim approved and allocated legacy access released.');
+        window.dispatchEvent(new Event('nextgen:notifications-changed'));
         await load();
 
       } catch (err) {
 
-        setError(
+        const msg =
           err.message ||
-          'Unable to approve the claim.'
-        );
+          'Unable to approve the claim.';
+        setError(msg);
+        toast.error(msg);
 
       } finally {
 

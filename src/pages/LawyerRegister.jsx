@@ -10,6 +10,7 @@ import {
   UserRoundPlus,
 } from 'lucide-react';
 import AuthShell from '../components/auth/AuthShell';
+import { useToast } from '../context/ToastContext';
 import { registerLawyer } from '../services/authService';
 import '../styles/auth.css';
 
@@ -33,6 +34,7 @@ const ALLOWED_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
 
 export default function LawyerRegister() {
   const navigate = useNavigate();
+  const toast = useToast();
   const [form, setForm] = useState(INITIAL);
   const [credential, setCredential] = useState(null);
   const [error, setError] = useState('');
@@ -126,10 +128,14 @@ export default function LawyerRegister() {
 
     setLoading(true);
     try {
-      await registerLawyer({ ...form, credential });
+      const result = await registerLawyer({ ...form, credential });
       setDone(true);
+      toast.success(
+        result?.message || 'Lawyer registration submitted for administrator review.'
+      );
     } catch (err) {
       setError(err.message);
+      toast.error(err?.message || 'Unable to submit lawyer registration.');
     } finally {
       setLoading(false);
     }

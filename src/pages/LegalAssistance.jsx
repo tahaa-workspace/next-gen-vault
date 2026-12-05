@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Gavel, Loader2, Send } from 'lucide-react';
 
 import Navbar from '../components/Navbar';
+import { useToast } from '../context/ToastContext';
 import {
   createLegalConsultation,
   getAvailableConsultationLawyers,
@@ -9,6 +10,7 @@ import {
 } from '../services/legacyService';
 
 export default function LegalAssistance() {
+  const toast = useToast();
   const [lawyers, setLawyers] = useState([]);
   const [requests, setRequests] = useState([]);
   const [form, setForm] = useState({
@@ -31,10 +33,11 @@ export default function LegalAssistance() {
       setRequests(mine);
     } catch (error) {
       setMessage(error.message);
+      toast.error(error?.message || 'Unable to load legal assistance data.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [toast]);
 
   useEffect(() => {
     refresh();
@@ -48,10 +51,14 @@ export default function LegalAssistance() {
     try {
       await createLegalConsultation(form);
       setForm({ lawyerId: '', subject: '', description: '' });
-      setMessage('Legal consultation request submitted.');
+      const msg = 'Legal consultation request submitted.';
+      setMessage(msg);
+      toast.success(msg);
+      window.dispatchEvent(new Event('nextgen:notifications-changed'));
       await refresh();
     } catch (error) {
       setMessage(error.message);
+      toast.error(error?.message || 'Unable to submit legal consultation request.');
     } finally {
       setSubmitting(false);
     }

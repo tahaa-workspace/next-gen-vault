@@ -3,9 +3,11 @@ import { useSearchParams } from 'react-router-dom';
 import { Filter, Loader2, Search, ShieldCheck } from 'lucide-react';
 
 import Navbar from '../components/Navbar';
+import { useToast } from '../context/ToastContext';
 import { getAdminAuditLogs } from '../services/legacyService';
 
 export default function AdminAuditLogs() {
+  const toast = useToast();
   const [searchParams] = useSearchParams();
   const [logs, setLogs] = useState([]);
   const [filters, setFilters] = useState({
@@ -23,10 +25,11 @@ export default function AdminAuditLogs() {
       setLogs(await getAdminAuditLogs(filters));
     } catch (error) {
       setMessage(error.message);
+      toast.error(error?.message || 'Unable to load audit logs.');
     } finally {
       setLoading(false);
     }
-  }, [filters]);
+  }, [filters, toast]);
 
   useEffect(() => {
     const timer = setTimeout(refresh, 200);
@@ -116,20 +119,20 @@ export default function AdminAuditLogs() {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {logs.map((log) => (
-                    <tr key={log.id} className="text-sm text-slate-600">
-                      <td className="whitespace-nowrap px-5 py-4">{new Date(log.createdAt).toLocaleString()}</td>
-                      <td className="px-5 py-4">
+                    <tr key={log.id} className="align-top text-xs text-slate-600 sm:text-[13px]">
+                      <td className="whitespace-nowrap px-4 py-3.5">{new Date(log.createdAt).toLocaleString()}</td>
+                      <td className="whitespace-nowrap px-4 py-3.5">
                         {log.actor?.name || 'System'}
-                        {log.actor?.username ? <div className="text-xs text-slate-400">@{log.actor.username}</div> : null}
+                        {log.actor?.username ? <div className="text-[11px] text-slate-400">@{log.actor.username}</div> : null}
                       </td>
-                      <td className="px-5 py-4 font-medium text-slate-800">{log.action}</td>
-                      <td className="px-5 py-4">{log.entityType}</td>
-                      <td className="px-5 py-4">
-                        <span className={"rounded-full px-2.5 py-1 text-xs font-semibold " + (log.status === 'FAILED' ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700')}>
+                      <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs font-medium text-slate-800">{log.action}</td>
+                      <td className="whitespace-nowrap px-4 py-3.5">{log.entityType}</td>
+                      <td className="whitespace-nowrap px-4 py-3.5">
+                        <span className={"rounded-full px-2.5 py-0.5 text-[11px] font-semibold " + (log.status === 'FAILED' ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700')}>
                           {log.status}
                         </span>
                       </td>
-                      <td className="max-w-md px-5 py-4 text-xs leading-5">{log.description || '—'}</td>
+                      <td className="min-w-[220px] max-w-md px-4 py-3.5 text-xs leading-5">{log.description || '—'}</td>
                     </tr>
                   ))}
                 </tbody>

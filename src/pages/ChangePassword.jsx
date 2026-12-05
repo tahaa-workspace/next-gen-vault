@@ -28,6 +28,10 @@ import {
 } from "../context/AuthContext";
 
 import {
+    useToast,
+} from "../context/ToastContext";
+
+import {
     homeForRole,
 } from "../components/ProtectedRoute";
 
@@ -45,6 +49,9 @@ export default function ChangePassword() {
         updateCurrentUser,
     } =
         useAuth();
+
+    const toast =
+        useToast();
 
     const navigate =
         useNavigate();
@@ -231,10 +238,12 @@ export default function ChangePassword() {
                 2
             );
 
-            setSuccess(
+            const msg =
                 data.message ||
-                "OTP sent successfully."
-            );
+                "OTP sent successfully.";
+
+            setSuccess(msg);
+            toast.success(msg);
 
         } catch (err) {
 
@@ -251,13 +260,17 @@ export default function ChangePassword() {
 
                 setModalOpen(true);
 
+                toast.info("Session already verified. Enter your new password.");
+
                 return;
             }
 
-            setError(
+            const msg =
                 err.message ||
-                "Unable to send OTP."
-            );
+                "Unable to send OTP.";
+
+            setError(msg);
+            toast.error(msg);
 
         } finally {
 
@@ -327,10 +340,12 @@ export default function ChangePassword() {
                 true
             );
 
-            setSuccess(
+            const msg =
                 data.message ||
-                "Email verified successfully."
-            );
+                "Email verified successfully.";
+
+            setSuccess(msg);
+            toast.success(msg);
 
             /*
             Password form only appears AFTER
@@ -343,10 +358,12 @@ export default function ChangePassword() {
 
         } catch (err) {
 
-            setError(
+            const msg =
                 err.message ||
-                "OTP verification failed."
-            );
+                "OTP verification failed.";
+
+            setError(msg);
+            toast.error(msg);
 
         } finally {
 
@@ -472,6 +489,9 @@ export default function ChangePassword() {
             setSuccess(
                 "Password successfully changed."
             );
+            toast.success(
+                "Password successfully changed."
+            );
 
             /*
             Green toast stays visible briefly,
@@ -497,10 +517,12 @@ export default function ChangePassword() {
 
         } catch (err) {
 
-            setError(
+            const msg =
                 err.message ||
-                "Unable to change password."
-            );
+                "Unable to change password.";
+
+            setError(msg);
+            toast.error(msg);
 
         } finally {
 

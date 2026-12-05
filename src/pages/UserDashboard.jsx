@@ -15,6 +15,7 @@ import {
 
 import Navbar from '../components/Navbar';
 import SecureDocumentViewer from '../components/SecureDocumentViewer';
+import { useToast } from '../context/ToastContext';
 import {
   createLegacyAllocation,
   deleteDocument,
@@ -58,6 +59,7 @@ async function uploadDocument(form) {
 }
 
 export default function UserDashboard() {
+  const toast = useToast();
   const [documents, setDocuments] = useState([]);
   const [outgoing, setOutgoing] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -111,6 +113,7 @@ export default function UserDashboard() {
         setMatches(await searchAllocationUsers(query.trim()));
       } catch (error) {
         setMessage(error.message);
+        toast.error(error?.message || 'Unable to search users.');
       } finally {
         setSearching(false);
       }
@@ -122,7 +125,9 @@ export default function UserDashboard() {
   const handleUpload = async (event) => {
     event.preventDefault();
     if (!uploadForm.file) {
-      setMessage('Select a document to upload.');
+      const msg = 'Select a document to upload.';
+      setMessage(msg);
+      toast.warning(msg);
       return;
     }
 
@@ -137,9 +142,11 @@ export default function UserDashboard() {
         file: null,
       });
       setMessage('Asset uploaded securely.');
+      toast.success('Asset uploaded securely.');
       await refresh();
     } catch (error) {
       setMessage(error.message);
+      toast.error(error?.message || 'Unable to upload asset.');
     } finally {
       setUploading(false);
     }
@@ -162,8 +169,11 @@ export default function UserDashboard() {
       anchor.click();
       anchor.remove();
       URL.revokeObjectURL(url);
+      toast.success('Document downloaded.');
     } catch (error) {
-      setMessage(error.message || 'Unable to download document.');
+      const msg = error?.message || 'Unable to download document.';
+      setMessage(msg);
+      toast.error(msg);
     }
   };
 
@@ -179,9 +189,12 @@ export default function UserDashboard() {
     try {
       await deleteDocument(document.id);
       setMessage('Document deleted securely.');
+      toast.error('Document deleted securely.', { title: 'Deleted' });
       await refresh();
     } catch (error) {
-      setMessage(error.message || 'Unable to delete document.');
+      const msg = error?.message || 'Unable to delete document.';
+      setMessage(msg);
+      toast.error(msg);
     }
   };
 
@@ -190,16 +203,22 @@ export default function UserDashboard() {
     try {
       await revokeLegacyAllocation(allocationId);
       setMessage('Legacy allocation revoked.');
+      toast.error('Legacy allocation revoked.', { title: 'Revoked' });
+      window.dispatchEvent(new Event('nextgen:notifications-changed'));
       await refresh();
     } catch (error) {
-      setMessage(error.message || 'Unable to revoke allocation.');
+      const msg = error?.message || 'Unable to revoke allocation.';
+      setMessage(msg);
+      toast.error(msg);
     }
   };
 
   const handleAllocate = async (event) => {
     event.preventDefault();
     if (!allocationAssetId || !recipient) {
-      setMessage('Select an asset and recipient.');
+      const msg = 'Select an asset and recipient.';
+      setMessage(msg);
+      toast.warning(msg);
       return;
     }
 
@@ -217,9 +236,12 @@ export default function UserDashboard() {
       setMatches([]);
       setAllocationAssetId('');
       setMessage('Legacy access allocated successfully.');
+      toast.success('Legacy access allocated successfully.');
+      window.dispatchEvent(new Event('nextgen:notifications-changed'));
       await refresh();
     } catch (error) {
       setMessage(error.message);
+      toast.error(error?.message || 'Unable to allocate legacy access.');
     } finally {
       setAllocating(false);
     }
@@ -409,25 +431,25 @@ export default function UserDashboard() {
                     <button
                       type="button"
                       onClick={() => openOwnedDocument(doc)}
-                      className="btn-secondary"
+                      className="btn-secondary whitespace-nowrap px-3 py-1.5 text-xs"
                     >
-                      <Eye size={15} />
+                      <Eye size={14} />
                       View
                     </button>
                     <button
                       type="button"
                       onClick={() => downloadOwnedDocument(doc)}
-                      className="btn-secondary"
+                      className="btn-secondary whitespace-nowrap px-3 py-1.5 text-xs"
                     >
-                      <Download size={15} />
+                      <Download size={14} />
                       Download
                     </button>
                     <button
                       type="button"
                       onClick={() => deleteOwnedDocument(doc)}
-                      className="btn-secondary"
+                      className="btn-secondary whitespace-nowrap px-3 py-1.5 text-xs"
                     >
-                      <Trash2 size={15} />
+                      <Trash2 size={14} />
                       Delete
                     </button>
                   </div>

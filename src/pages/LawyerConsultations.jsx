@@ -2,12 +2,14 @@ import { useCallback, useEffect, useState } from 'react';
 import { Gavel, Loader2 } from 'lucide-react';
 
 import Navbar from '../components/Navbar';
+import { useToast } from '../context/ToastContext';
 import {
   getLawyerConsultations,
   updateLawyerConsultation,
 } from '../services/legacyService';
 
 export default function LawyerConsultations() {
+  const toast = useToast();
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
@@ -19,10 +21,11 @@ export default function LawyerConsultations() {
       setRequests(await getLawyerConsultations());
     } catch (error) {
       setMessage(error.message);
+      toast.error(error?.message || 'Unable to load consultation requests.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [toast]);
 
   useEffect(() => {
     refresh();
@@ -38,9 +41,12 @@ export default function LawyerConsultations() {
         status,
         lawyerRemarks: remarks,
       });
+      toast.success(`Consultation updated to ${status.replaceAll('_', ' ')}.`);
+      window.dispatchEvent(new Event('nextgen:notifications-changed'));
       await refresh();
     } catch (error) {
       setMessage(error.message);
+      toast.error(error?.message || 'Unable to update consultation.');
     } finally {
       setBusyId(null);
     }

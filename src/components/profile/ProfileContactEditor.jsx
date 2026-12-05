@@ -8,11 +8,13 @@ import {
   verifyProfilePhoneOTP,
 } from '../../services/authService';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 
 const RESEND_SECONDS = 60;
 
 export default function ProfileContactEditor() {
   const { user, updateCurrentUser } = useAuth();
+  const toast = useToast();
 
   const [mode, setMode] = useState('email');
   const [value, setValue] = useState('');
@@ -68,9 +70,12 @@ export default function ProfileContactEditor() {
       setOtp('');
       setOtpSent(true);
       setResendIn(RESEND_SECONDS);
-      setMessage(result.message || 'OTP sent successfully.');
+      const msg = result.message || 'OTP sent successfully.';
+      setMessage(msg);
+      toast.success(msg);
     } catch (err) {
       setError(err.message);
+      toast.error(err?.message || 'Unable to send OTP.');
     } finally {
       setLoading(false);
     }
@@ -81,7 +86,9 @@ export default function ProfileContactEditor() {
     setMessage('');
 
     if (otp.length !== 6) {
-      setError('Enter the 6-digit OTP.');
+      const msg = 'Enter the 6-digit OTP.';
+      setError(msg);
+      toast.warning(msg);
       return;
     }
 
@@ -95,13 +102,16 @@ export default function ProfileContactEditor() {
 
       if (result.user) updateCurrentUser(result.user);
 
-      setMessage(result.message || 'Contact information updated successfully.');
+      const msg = result.message || 'Contact information updated successfully.';
+      setMessage(msg);
+      toast.success(msg);
       setOtpSent(false);
       setOtp('');
       setValue('');
       setResendIn(0);
     } catch (err) {
       setError(err.message);
+      toast.error(err?.message || 'Unable to verify OTP.');
     } finally {
       setVerifyLoading(false);
     }

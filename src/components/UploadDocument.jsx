@@ -9,6 +9,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 
 const RECORD_TYPES = [
   {
@@ -56,6 +57,7 @@ export default function UploadDocument({
   onUploadSuccess,
 }) {
   const { token } = useAuth();
+  const toast = useToast();
 
   const fileInputRef = useRef(null);
 
@@ -96,20 +98,26 @@ export default function UploadDocument({
     setMessageType("");
 
     if (!title.trim()) {
-      setMessage("Please enter a document title.");
+      const msg = "Please enter a document title.";
+      setMessage(msg);
       setMessageType("error");
+      toast.warning(msg);
       return;
     }
 
     if (!file) {
-      setMessage("Please select a document to upload.");
+      const msg = "Please select a document to upload.";
+      setMessage(msg);
       setMessageType("error");
+      toast.warning(msg);
       return;
     }
 
     if (!token) {
-      setMessage("You must be logged in to upload a document.");
+      const msg = "You must be logged in to upload a document.";
+      setMessage(msg);
       setMessageType("error");
+      toast.error(msg);
       return;
     }
 
@@ -139,6 +147,7 @@ export default function UploadDocument({
 
       setMessage("Vault record uploaded securely.");
       setMessageType("success");
+      toast.success(data.message || "Vault record uploaded securely.");
 
       setTitle("");
       setRecordType("GENERAL");
@@ -153,8 +162,10 @@ export default function UploadDocument({
         await onUploadSuccess();
       }
     } catch (error) {
-      setMessage(error.message || "Unable to upload document.");
+      const msg = error?.message || "Unable to upload document.";
+      setMessage(msg);
       setMessageType("error");
+      toast.error(msg);
     } finally {
       setUploading(false);
     }

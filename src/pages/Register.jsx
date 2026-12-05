@@ -16,6 +16,7 @@ import {
 } from '../services/authService';
 
 import AuthShell from '../components/auth/AuthShell';
+import { useToast } from '../context/ToastContext';
 
 const INITIAL = {
   name: '',
@@ -31,6 +32,7 @@ const ALLOWED_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
 
 export default function Register() {
   const navigate = useNavigate();
+  const toast = useToast();
 
   const [form, setForm] = useState(INITIAL);
   const [aadhaar, setAadhaar] = useState(null);
@@ -143,8 +145,12 @@ export default function Register() {
 
       setVerificationEmailSent(Boolean(result.verificationEmailSent));
       setDone(true);
+      toast.success(
+        result.message || 'Registration submitted! Please verify your email.'
+      );
     } catch (err) {
       setError(err.message);
+      toast.error(err?.message || 'Unable to submit registration.');
     } finally {
       setLoading(false);
     }
@@ -158,9 +164,12 @@ export default function Register() {
     try {
       const result = await resendRegistrationVerification(form.email);
       setVerificationEmailSent(true);
-      setMessage(result.message || 'Verification email sent.');
+      const msg = result.message || 'Verification email sent.';
+      setMessage(msg);
+      toast.success(msg);
     } catch (err) {
       setError(err.message);
+      toast.error(err?.message || 'Unable to resend verification email.');
     } finally {
       setResendEmailLoading(false);
     }

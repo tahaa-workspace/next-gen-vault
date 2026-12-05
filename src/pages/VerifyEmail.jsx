@@ -3,12 +3,14 @@ import { CheckCircle2, Loader2, Mail, RefreshCw, XCircle } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 
 import AuthShell from '../components/auth/AuthShell';
+import { useToast } from '../context/ToastContext';
 import {
   resendRegistrationVerification,
   verifyRegistrationEmailLink,
 } from '../services/authService';
 
 export default function VerifyEmail() {
+  const toast = useToast();
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token') || '';
   const initialEmail = searchParams.get('email') || '';
@@ -26,26 +28,32 @@ export default function VerifyEmail() {
     verifyRegistrationEmailLink(token)
       .then((result) => {
         if (!active) return;
+        const msg = result.message || 'Email verified successfully.';
         setStatus('VERIFIED');
-        setMessage(result.message || 'Email verified successfully.');
+        setMessage(msg);
+        toast.success(msg);
       })
       .catch((error) => {
         if (!active) return;
+        const msg = error?.message || 'This verification link is invalid or expired.';
         setStatus('FAILED');
-        setMessage(error.message || 'This verification link is invalid or expired.');
+        setMessage(msg);
+        toast.error(msg);
       });
 
     return () => {
       active = false;
     };
-  }, [token]);
+  }, [toast, token]);
 
   const resend = async (event) => {
     event.preventDefault();
     setMessage('');
 
     if (!email.trim()) {
-      setMessage('Enter the email address used during registration.');
+      const msg = 'Enter the email address used during registration.';
+      setMessage(msg);
+      toast.warning(msg);
       return;
     }
 
@@ -53,11 +61,15 @@ export default function VerifyEmail() {
 
     try {
       const result = await resendRegistrationVerification(email.trim());
-      setMessage(result.message || 'A new verification email was sent.');
+      const msg = result.message || 'A new verification email was sent.';
+      setMessage(msg);
       setStatus('RESENT');
+      toast.success(msg);
     } catch (error) {
-      setMessage(error.message || 'Unable to resend the verification email.');
+      const msg = error?.message || 'Unable to resend the verification email.';
+      setMessage(msg);
       setStatus('FAILED');
+      toast.error(msg);
     } finally {
       setResending(false);
     }

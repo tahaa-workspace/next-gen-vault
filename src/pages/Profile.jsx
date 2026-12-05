@@ -25,6 +25,7 @@ import { useNavigate } from 'react-router-dom';
 
 import Navbar from '../components/Navbar';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import {
   deleteCurrentAccount,
   getCurrentProfile,
@@ -64,6 +65,7 @@ const DEFAULT_ROLE_META = {
 
 export default function Profile() {
   const { user, updateCurrentUser, logout } = useAuth();
+  const toast = useToast();
   const navigate = useNavigate();
 
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -147,12 +149,13 @@ export default function Profile() {
         confirmation: deleteConfirmation,
       });
 
+      toast.error('Your account has been permanently deleted.', { title: 'Account Deleted' });
       logout();
       navigate('/', { replace: true });
     } catch (error) {
-      setDeleteError(
-        error.message || 'Unable to delete your account.'
-      );
+      const msg = error?.message || 'Unable to delete your account.';
+      setDeleteError(msg);
+      toast.error(msg);
     } finally {
       setDeleteLoading(false);
     }
@@ -280,7 +283,7 @@ export default function Profile() {
 
             {!isAdmin && (
               <ProfileInfoCard
-                eyebrow="Danger Zone"
+                eyebrow="Account Deletion"
                 title="Delete account"
                 description="Permanently remove this account and associated stored data."
               >

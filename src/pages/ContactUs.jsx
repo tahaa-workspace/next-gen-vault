@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 import { homeForRole } from "../components/ProtectedRoute";
 import LandingNavbar from "../components/landing/LandingNavbar";
 import ScrollToTopButton from "../components/landing/ScrollToTopButton";
@@ -92,6 +93,7 @@ const fadeUp = {
 export default function ContactUs() {
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuth();
+  const toast = useToast();
 
   const [form, setForm] = useState(initialForm);
   const [submitting, setSubmitting] = useState(false);
@@ -135,17 +137,23 @@ export default function ContactUs() {
     setSuccess(null);
 
     if (!form.name.trim() || !form.email.trim() || !form.category || !form.subject.trim() || !form.message.trim()) {
-      setError("Please complete all required fields.");
+      const msg = "Please complete all required fields.";
+      setError(msg);
+      toast.warning(msg);
       return;
     }
 
     if (form.subject.trim().length < 3) {
-      setError("Please enter a more descriptive subject.");
+      const msg = "Please enter a more descriptive subject.";
+      setError(msg);
+      toast.warning(msg);
       return;
     }
 
     if (form.message.trim().length < 10) {
-      setError("Please provide a little more detail in your message.");
+      const msg = "Please provide a little more detail in your message.";
+      setError(msg);
+      toast.warning(msg);
       return;
     }
 
@@ -161,13 +169,16 @@ export default function ContactUs() {
       });
 
       setSuccess({ message: result.message, referenceId: result.referenceId });
+      toast.success(result.message || "Your message has been sent.");
       setForm((current) => ({
         ...initialForm,
         name: user?.name || current.name,
         email: user?.email || current.email,
       }));
     } catch (err) {
-      setError(err.message || "Unable to send your message.");
+      const msg = err?.message || "Unable to send your message.";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setSubmitting(false);
     }

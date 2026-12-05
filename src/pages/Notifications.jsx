@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Bell, CheckCheck, Loader2 } from 'lucide-react';
 
 import Navbar from '../components/Navbar';
+import { useToast } from '../context/ToastContext';
 import {
   getNotifications,
   markAllNotificationsRead,
@@ -9,6 +10,7 @@ import {
 } from '../services/legacyService';
 
 export default function Notifications() {
+  const toast = useToast();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
@@ -19,10 +21,11 @@ export default function Notifications() {
       setItems(await getNotifications());
     } catch (error) {
       setMessage(error.message);
+      toast.error(error?.message || 'Unable to load notifications.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [toast]);
 
   useEffect(() => {
     refresh();
@@ -34,9 +37,11 @@ export default function Notifications() {
       setItems((current) =>
         current.map((item) => item.id === id ? { ...item, isRead: true } : item)
       );
+      toast.info('Notification marked as read.');
       window.dispatchEvent(new Event('nextgen:notifications-changed'));
     } catch (error) {
       setMessage(error.message);
+      toast.error(error?.message || 'Unable to mark notification as read.');
     }
   };
 
@@ -44,9 +49,11 @@ export default function Notifications() {
     try {
       await markAllNotificationsRead();
       setItems((current) => current.map((item) => ({ ...item, isRead: true })));
+      toast.success('All notifications marked as read.');
       window.dispatchEvent(new Event('nextgen:notifications-changed'));
     } catch (error) {
       setMessage(error.message);
+      toast.error(error?.message || 'Unable to mark all notifications as read.');
     }
   };
 

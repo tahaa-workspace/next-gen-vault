@@ -39,45 +39,45 @@ export default function LandingNavbar({
         style={{ scaleX: scrollYProgress }}
       />
 
-      <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
         <button
           type="button"
           onClick={onHome}
-          className="group flex items-center gap-3 text-left"
+          className="group flex shrink-0 items-center gap-2.5 text-left"
           aria-label="Go to landing page"
         >
-          <span className="relative flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl bg-white shadow-lg shadow-brand-600/10 ring-1 ring-ink-100 transition duration-300 group-hover:-translate-y-0.5 group-hover:scale-105">
+          <span className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white shadow-lg shadow-brand-600/10 ring-1 ring-ink-100 transition duration-300 group-hover:-translate-y-0.5 group-hover:scale-105">
             <img
               src="/nextgen-vault-logo.png"
               alt="NextGen Vault"
-              className="h-10 w-10 object-contain"
+              className="h-9 w-9 object-contain"
             />
             <span className="absolute inset-0 bg-gradient-to-tr from-white/0 via-white/30 to-white/0 opacity-0 transition duration-500 group-hover:opacity-100" />
           </span>
 
           <span className="leading-tight">
-            <span className="block text-[15px] font-bold tracking-[-0.02em] text-ink-900">
+            <span className="block whitespace-nowrap text-sm font-bold tracking-[-0.02em] text-ink-900 sm:text-[15px]">
               NextGen Vault
             </span>
-            <span className="hidden text-[10px] font-medium uppercase tracking-[0.08em] text-ink-400 sm:block">
+            <span className="hidden whitespace-nowrap text-[9.5px] font-medium uppercase tracking-[0.08em] text-ink-400 xl:block">
               Digital Asset Custody
             </span>
           </span>
         </button>
 
-        <nav className="hidden items-center gap-1 lg:flex">
+        <nav className="hidden items-center gap-0.5 lg:flex xl:gap-1">
           {NAV_ITEMS.map((item) => (
             <a
               key={item.href}
               href={item.href}
-              className="rounded-lg px-3 py-2 text-sm font-medium text-ink-500 transition duration-200 hover:bg-brand-50 hover:text-brand-700"
+              className="whitespace-nowrap rounded-lg px-2.5 py-2 text-[13px] font-medium text-ink-500 transition duration-200 hover:bg-brand-50 hover:text-brand-700 xl:px-3 xl:text-sm"
             >
               {item.label}
             </a>
           ))}
         </nav>
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
           {isAuthenticated && user ? (
             <>
               <div className="hidden items-center gap-2 rounded-full border border-ink-100 bg-white/80 px-3 py-1.5 shadow-sm sm:flex">
@@ -110,7 +110,7 @@ export default function LandingNavbar({
               <button
                 type="button"
                 onClick={onSignIn}
-                className="hidden items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-ink-600 transition hover:bg-ink-50 hover:text-ink-900 sm:inline-flex"
+                className="hidden items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-[13px] font-semibold text-ink-600 transition hover:bg-ink-50 hover:text-ink-900 sm:inline-flex xl:px-4 xl:text-sm"
               >
                 <LogIn size={15} />
                 Sign In
@@ -119,7 +119,7 @@ export default function LandingNavbar({
               <button
                 type="button"
                 onClick={onRegister}
-                className="landing-primary-button"
+                className="landing-primary-button whitespace-nowrap"
               >
                 <UserPlus size={15} />
                 <span className="hidden sm:inline">Create Account</span>

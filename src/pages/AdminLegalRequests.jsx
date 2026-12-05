@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Briefcase, Loader2, RefreshCw } from 'lucide-react';
 
 import Navbar from '../components/Navbar';
+import { useToast } from '../context/ToastContext';
 import { getAdminLegalConsultations } from '../services/legacyService';
 
 const STATUSES = [
@@ -15,6 +16,7 @@ const STATUSES = [
 ];
 
 export default function AdminLegalRequests() {
+  const toast = useToast();
   const [requests, setRequests] = useState([]);
   const [status, setStatus] = useState('');
   const [loading, setLoading] = useState(true);
@@ -32,14 +34,15 @@ export default function AdminLegalRequests() {
 
       setRequests(data.requests || []);
     } catch (error) {
-      setMessage(
-        error.message ||
-        'Unable to load legal consultation requests.'
-      );
+      const msg =
+        error?.message ||
+        'Unable to load legal consultation requests.';
+      setMessage(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
-  }, [status]);
+  }, [status, toast]);
 
   useEffect(() => {
     load();
@@ -129,27 +132,27 @@ export default function AdminLegalRequests() {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {requests.map((request) => (
-                    <tr key={request.id} className="align-top text-sm text-slate-600">
-                      <td className="whitespace-nowrap px-5 py-4">
+                    <tr key={request.id} className="align-top text-xs text-slate-600 sm:text-[13px]">
+                      <td className="whitespace-nowrap px-4 py-3.5">
                         {new Date(request.createdAt).toLocaleString()}
                       </td>
-                      <td className="px-5 py-4">
+                      <td className="whitespace-nowrap px-4 py-3.5">
                         <p className="font-semibold text-slate-800">
                           {request.requester?.name || 'User'}
                         </p>
-                        <p className="text-xs text-slate-400">
+                        <p className="text-[11px] text-slate-400">
                           {request.requester?.email || '—'}
                         </p>
                       </td>
-                      <td className="px-5 py-4">
+                      <td className="whitespace-nowrap px-4 py-3.5">
                         <p className="font-semibold text-slate-800">
                           {request.lawyer?.name || 'Lawyer'}
                         </p>
-                        <p className="text-xs text-slate-400">
+                        <p className="text-[11px] text-slate-400">
                           {request.lawyer?.email || '—'}
                         </p>
                       </td>
-                      <td className="max-w-md px-5 py-4">
+                      <td className="min-w-[200px] max-w-md px-4 py-3.5">
                         <p className="font-medium text-slate-800">
                           {request.subject}
                         </p>
@@ -157,12 +160,12 @@ export default function AdminLegalRequests() {
                           {request.description}
                         </p>
                       </td>
-                      <td className="px-5 py-4">
-                        <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700">
+                      <td className="whitespace-nowrap px-4 py-3.5">
+                        <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700">
                           {request.status.replaceAll('_', ' ')}
                         </span>
                       </td>
-                      <td className="max-w-sm px-5 py-4 text-xs leading-5">
+                      <td className="min-w-[180px] max-w-sm px-4 py-3.5 text-xs leading-5">
                         {request.lawyerRemarks || '—'}
                       </td>
                     </tr>

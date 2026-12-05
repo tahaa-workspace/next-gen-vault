@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Download, FileQuestion, Loader2, X } from 'lucide-react';
 
 import { downloadDocument, openDocument } from '../services/legacyService';
+import { useToast } from '../context/ToastContext';
 
 function triggerDownload(blob, filename) {
   const url = URL.createObjectURL(blob);
@@ -19,6 +20,7 @@ export default function SecureDocumentViewer({
   allowDownload = true,
   onClose,
 }) {
+  const toast = useToast();
   const [url, setUrl] = useState('');
   const [mimeType, setMimeType] = useState(document?.fileType || '');
   const [loading, setLoading] = useState(Boolean(document));
@@ -49,10 +51,11 @@ export default function SecureDocumentViewer({
       })
       .catch((requestError) => {
         if (!active) return;
-        setError(
-          requestError.message ||
-          'Unable to preview this document.'
-        );
+        const msg =
+          requestError?.message ||
+          'Unable to preview this document.';
+        setError(msg);
+        toast.error(msg);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -90,11 +93,13 @@ export default function SecureDocumentViewer({
     try {
       const blob = await downloadDocument(documentId);
       triggerDownload(blob, filename);
+      toast.success('Document downloaded.');
     } catch (requestError) {
-      setError(
-        requestError.message ||
-        'Unable to download this document.'
-      );
+      const msg =
+        requestError?.message ||
+        'Unable to download this document.';
+      setError(msg);
+      toast.error(msg);
     } finally {
       setDownloading(false);
     }

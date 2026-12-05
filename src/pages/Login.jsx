@@ -19,6 +19,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 
 import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 import { homeForRole } from "../components/ProtectedRoute";
 
 import AuthShell from "../components/auth/AuthShell";
@@ -30,6 +31,7 @@ import "../styles/auth.css";
 
 export default function Login() {
   const { login } = useAuth();
+  const toast = useToast();
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -60,6 +62,8 @@ export default function Login() {
         password,
       });
 
+      toast.success(`Welcome back, ${user.name || user.username}!`);
+
       const dest = user.mustChangePassword
         ? "/change-password?force=1"
         : location.state?.from ||
@@ -70,6 +74,7 @@ export default function Login() {
       });
     } catch (err) {
       setError(err.message);
+      toast.error(err?.message || "Unable to sign in.");
       if (err?.payload?.code === 'EMAIL_VERIFICATION_REQUIRED') {
         setVerificationEmail(err.payload.email || identifier);
       }
@@ -86,11 +91,13 @@ export default function Login() {
 
     try {
       const result = await resendRegistrationVerification(verificationEmail);
-      setVerificationMessage(
-        result.message || 'A new verification email was sent.'
-      );
+      const msg = result.message || 'A new verification email was sent.';
+      setVerificationMessage(msg);
+      toast.success(msg);
     } catch (err) {
-      setVerificationMessage(err.message || 'Unable to resend verification email.');
+      const msg = err?.message || 'Unable to resend verification email.';
+      setVerificationMessage(msg);
+      toast.error(msg);
     } finally {
       setResendingVerification(false);
     }

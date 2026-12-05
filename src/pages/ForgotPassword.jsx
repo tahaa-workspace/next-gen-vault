@@ -13,6 +13,7 @@ import {
 import { AnimatePresence, motion } from "framer-motion";
 
 import AuthShell from "../components/auth/AuthShell";
+import { useToast } from "../context/ToastContext";
 import AuthInput from "../components/auth/AuthInput";
 import PasswordInput from "../components/auth/PasswordInput";
 import {
@@ -25,6 +26,7 @@ import "../styles/auth.css";
 
 export default function ForgotPassword() {
   const navigate = useNavigate();
+  const toast = useToast();
 
   const [step, setStep] = useState("email");
   const [email, setEmail] = useState("");
@@ -49,10 +51,13 @@ export default function ForgotPassword() {
 
     try {
       const data = await requestForgotPasswordOTP(email.trim());
-      setMessage(data.message || "OTP sent to your registered email address.");
+      const msg = data.message || "OTP sent to your registered email address.";
+      setMessage(msg);
+      toast.success(msg);
       setStep("otp");
     } catch (err) {
       setError(err.message);
+      toast.error(err?.message || "Unable to send OTP.");
     } finally {
       setLoading(false);
     }
@@ -66,10 +71,13 @@ export default function ForgotPassword() {
     try {
       const data = await verifyForgotPasswordOTP(email.trim(), otp.trim());
       setResetToken(data.resetToken || "");
-      setMessage(data.message || "Email verified successfully.");
+      const msg = data.message || "Email verified successfully.";
+      setMessage(msg);
+      toast.success(msg);
       setStep("password");
     } catch (err) {
       setError(err.message);
+      toast.error(err?.message || "OTP verification failed.");
     } finally {
       setLoading(false);
     }
@@ -82,9 +90,12 @@ export default function ForgotPassword() {
     try {
       const data = await requestForgotPasswordOTP(email.trim());
       setOtp("");
-      setMessage(data.message || "A new OTP has been sent.");
+      const msg = data.message || "A new OTP has been sent.";
+      setMessage(msg);
+      toast.info(msg);
     } catch (err) {
       setError(err.message);
+      toast.error(err?.message || "Unable to resend OTP.");
     } finally {
       setLoading(false);
     }
@@ -95,7 +106,9 @@ export default function ForgotPassword() {
     clearFeedback();
 
     if (newPassword !== confirmNewPassword) {
-      setError("New password and confirm new password do not match.");
+      const msg = "New password and confirm new password do not match.";
+      setError(msg);
+      toast.warning(msg);
       return;
     }
 
@@ -109,6 +122,7 @@ export default function ForgotPassword() {
         confirmNewPassword,
       });
 
+      toast.success("Password reset successfully. Sign in with your new password.");
       navigate("/login", {
         replace: true,
         state: {
@@ -117,6 +131,7 @@ export default function ForgotPassword() {
       });
     } catch (err) {
       setError(err.message);
+      toast.error(err?.message || "Unable to reset password.");
     } finally {
       setLoading(false);
     }

@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { homeForRole } from './ProtectedRoute';
 import {
   getNotifications,
@@ -32,6 +33,7 @@ const ROLE_META = {
 
 export default function Navbar() {
   const { user, logout } = useAuth();
+  const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -85,6 +87,7 @@ export default function Navbar() {
 
   const handleLogout = () => {
     logout();
+    toast.info('You have been signed out.');
     navigate('/', { replace: true });
   };
 
@@ -184,27 +187,27 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-ink-100 bg-white/95 shadow-[0_4px_24px_rgba(15,23,42,0.04)] backdrop-blur-xl">
-      <div className="mx-auto flex h-[70px] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
         {/* Brand / Logo */}
-        <div className="flex items-center gap-6">
+        <div className="flex min-w-0 items-center gap-3 lg:gap-5">
           <button
             type="button"
             onClick={() => navigate(homeForRole(user.role))}
-            className="group flex items-center gap-3 rounded-xl p-1 text-left transition hover:opacity-90"
+            className="group flex shrink-0 items-center gap-2.5 rounded-xl p-1 text-left transition hover:opacity-90"
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-ink-200/80">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-ink-200/80">
               <img
                 src="/nextgen-vault-logo.png"
                 alt="NextGen Vault"
-                className="h-8 w-8 object-contain"
+                className="h-7 w-7 object-contain"
               />
             </div>
 
             <div className="hidden flex-col leading-tight sm:flex">
-              <span className="text-[15px] font-bold tracking-tight text-ink-900">
+              <span className="whitespace-nowrap text-sm font-bold tracking-tight text-ink-900">
                 NextGen Vault
               </span>
-              <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-400">
+              <span className="hidden whitespace-nowrap text-[9.5px] font-semibold uppercase tracking-[0.08em] text-ink-400 xl:block">
                 Digital Asset Custody
               </span>
             </div>
@@ -220,13 +223,13 @@ export default function Navbar() {
                   key={link.path}
                   type="button"
                   onClick={() => navigate(link.path)}
-                  className={`inline-flex h-10 items-center gap-2 rounded-xl px-3.5 text-sm font-medium transition-all ${
+                  className={`inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-medium transition-all lg:px-3 lg:text-[13px] ${
                     active
                       ? 'border border-brand-200/90 bg-brand-50 font-semibold text-brand-700 shadow-xs'
                       : 'border border-transparent text-ink-600 hover:border-ink-200/60 hover:bg-ink-50 hover:text-ink-900'
                   }`}
                 >
-                  <Icon size={16} className={active ? 'text-brand-600' : 'text-ink-500'} />
+                  <Icon size={15} className={`shrink-0 ${active ? 'text-brand-600' : 'text-ink-500'}`} />
                   <span>{link.label}</span>
                 </button>
               );
@@ -235,20 +238,20 @@ export default function Navbar() {
         </div>
 
         {/* Right Utility Actions */}
-        <div className="flex items-center gap-2 sm:gap-2.5">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {/* Notifications Bell */}
           <div className="relative" ref={notifRef}>
             <button
               type="button"
               onClick={toggleNotifications}
-              className={`relative flex h-10 w-10 items-center justify-center rounded-xl border text-ink-600 shadow-xs transition hover:bg-brand-50 hover:text-brand-700 ${
+              className={`relative flex h-9 w-9 items-center justify-center rounded-xl border text-ink-600 shadow-xs transition hover:bg-brand-50 hover:text-brand-700 ${
                 notificationOpen
                   ? 'border-brand-200 bg-brand-50 text-brand-700 ring-2 ring-brand-100'
                   : 'border-ink-200/80 bg-white hover:border-ink-300'
               }`}
               title="Notifications"
             >
-              <Bell size={17} />
+              <Bell size={16} />
               {unread > 0 && (
                 <span className="absolute -right-1 -top-1 min-w-[18px] rounded-full bg-rose-600 px-1 text-center text-[10px] font-bold leading-[18px] text-white shadow-xs">
                   {unread > 99 ? '99+' : unread}
@@ -257,7 +260,7 @@ export default function Navbar() {
             </button>
 
             {notificationOpen && (
-              <div className="absolute right-0 top-12 z-50 w-[340px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+              <div className="absolute right-0 top-11 z-50 w-[min(340px,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
                 <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
                   <p className="font-semibold text-slate-900">Notifications</p>
                   <button
@@ -301,18 +304,18 @@ export default function Navbar() {
           <button
             type="button"
             onClick={() => navigate('/profile')}
-            className="inline-flex h-10 items-center gap-2.5 rounded-xl border border-ink-200/80 bg-white px-3 text-left shadow-xs transition hover:border-ink-300 hover:bg-ink-50"
+            className="inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border border-ink-200/80 bg-white px-2.5 text-left shadow-xs transition hover:border-ink-300 hover:bg-ink-50"
             title="Open profile"
           >
             <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
-              <RoleIcon size={13} />
+              <RoleIcon size={12} />
             </div>
             <div className="min-w-0 leading-none">
-              <span className="block truncate text-xs font-semibold text-ink-800">
+              <span className="block max-w-[96px] truncate text-xs font-semibold text-ink-800 sm:max-w-[120px] xl:max-w-[150px]">
                 @{user.username}
               </span>
             </div>
-            <span className="hidden rounded bg-ink-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-ink-600 lg:inline-block">
+            <span className="hidden whitespace-nowrap rounded bg-ink-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-ink-600 xl:inline-block">
               {meta.label}
             </span>
           </button>
@@ -321,10 +324,10 @@ export default function Navbar() {
           <button
             type="button"
             onClick={() => navigate('/change-password')}
-            className="hidden h-10 items-center gap-2 rounded-xl border border-ink-200/80 bg-white px-3 text-sm font-medium text-ink-600 shadow-xs transition hover:border-ink-300 hover:bg-ink-50 hover:text-ink-900 xl:inline-flex"
+            className="hidden h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-ink-200/80 bg-white px-2.5 text-xs font-medium text-ink-600 shadow-xs transition hover:border-ink-300 hover:bg-ink-50 hover:text-ink-900 xl:inline-flex"
             title="Change Password"
           >
-            <KeyRound size={15} />
+            <KeyRound size={14} />
             <span>Password</span>
           </button>
 
@@ -332,10 +335,10 @@ export default function Navbar() {
           <button
             type="button"
             onClick={handleLogout}
-            className="inline-flex h-10 items-center gap-2 rounded-xl border border-rose-200/70 bg-rose-50/60 px-3 text-sm font-medium text-rose-600 shadow-xs transition hover:border-rose-300 hover:bg-rose-100/70 hover:text-rose-700"
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-rose-200/70 bg-rose-50/60 px-2.5 text-xs font-medium text-rose-600 shadow-xs transition hover:border-rose-300 hover:bg-rose-100/70 hover:text-rose-700 lg:text-[13px]"
             title="Sign out"
           >
-            <LogOut size={15} />
+            <LogOut size={14} />
             <span className="hidden sm:inline">Sign out</span>
           </button>
 
@@ -343,7 +346,7 @@ export default function Navbar() {
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-ink-200/80 bg-white text-ink-700 shadow-xs transition hover:bg-ink-50 md:hidden"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-ink-200/80 bg-white text-ink-700 shadow-xs transition hover:bg-ink-50 md:hidden"
             title="Toggle menu"
           >
             {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, Clock3, Eye, FileText, Loader2, Scale, ShieldCheck, XCircle, Landmark, CreditCard, FolderOpen, MessageSquareMore } from 'lucide-react';
 import Navbar from '../components/Navbar';
+import { useToast } from '../context/ToastContext';
 import {
   getAdminLegacyClaims,
   getClaimFileUrl,
@@ -41,6 +42,7 @@ function SummaryCard({ Icon, label, value }) {
 }
 
 export default function AdminLegacyClaims() {
+  const toast = useToast();
   const [claims, setClaims] = useState([]);
 
   const [loading, setLoading] = useState(true);
@@ -80,7 +82,9 @@ const claimData =
       }
       setTimeout(() => URL.revokeObjectURL(fileUrl), 60000);
     } catch (err) {
-      setError(err.message || 'Unable to open claim document.');
+      const msg = err?.message || 'Unable to open claim document.';
+      setError(msg);
+      toast.error(msg);
     }
   };
 
@@ -98,9 +102,9 @@ const reject = async (claim) => {
   }
 
   if (!remarks.trim()) {
-    setError(
-      'A rejection reason is required.'
-    );
+    const msg = 'A rejection reason is required.';
+    setError(msg);
+    toast.warning(msg);
     return;
   }
 
@@ -133,11 +137,14 @@ const reject = async (claim) => {
     } else {
       await load();
     }
+    toast.error('Legacy claim rejected.', { title: 'Rejected' });
+    window.dispatchEvent(new Event('nextgen:notifications-changed'));
   } catch (err) {
-    setError(
-      err.message ||
-        'Unable to reject Legacy Access Claim.'
-    );
+    const msg =
+      err?.message ||
+        'Unable to reject Legacy Access Claim.';
+    setError(msg);
+    toast.error(msg);
   } finally {
     setWorkingId(null);
   }
@@ -147,8 +154,15 @@ const reject = async (claim) => {
     const remarks = window.prompt('Platform review remarks.', 'Platform checks completed.') ?? null;
     if (remarks === null) return;
     setWorkingId(claim.id);
-    try { await reviewClaimAsAdmin(claim.id, 'FORWARD', remarks); await load(); }
-    catch (err) { setError(err.message); }
+    try {
+      await reviewClaimAsAdmin(claim.id, 'FORWARD', remarks);
+      toast.success('Claim approved for lawyer selection.');
+      window.dispatchEvent(new Event('nextgen:notifications-changed'));
+      await load();
+    } catch (err) {
+      setError(err.message);
+      toast.error(err?.message || 'Unable to forward claim.');
+    }
     finally { setWorkingId(null); }
   };
 
