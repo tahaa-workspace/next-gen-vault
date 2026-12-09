@@ -7,6 +7,7 @@ import RegistrationPhoneVerification from '../models/RegistrationPhoneVerificati
 import RegistrationEmailVerification from '../models/RegistrationEmailVerification.js';
 
 import { sendTransactionalEmail } from '../services/mailService.js';
+import { sendRegistrationSmsOtp } from '../services/smsService.js';
 import { writeAudit } from '../services/auditService.js';
 import { registrationOtpTemplate, registrationVerificationLinkTemplate } from '../services/emailTemplates.js';
 
@@ -326,20 +327,6 @@ export async function requestRegistrationOTP(
     }
 
 
-    if (
-      !isAllowedDemoMobile(
-        phone
-      )
-    ) {
-      return res
-        .status(400)
-        .json({
-          message:
-            'Demo mode: please use one of the configured test mobile numbers shown on the registration page.',
-        });
-    }
-
-
     const existing =
       await User.findOne({
         phone,
@@ -351,7 +338,7 @@ export async function requestRegistrationOTP(
         .status(409)
         .json({
           message:
-            'An account with this mobile number already exists. Use another configured demo number or delete the previous demo owner before testing again.',
+            'An account with this mobile number already exists.',
         });
     }
 
@@ -455,38 +442,38 @@ export async function requestRegistrationOTP(
     }
 
 
-    console.log(
-      '\n==============================================='
-    );
+    let smsResult;
+    try {
+      smsResult = await sendRegistrationSmsOtp({
+        to: phone,
+        otp,
+      });
+    } catch (smsError) {
+      await RegistrationPhoneVerification.deleteOne({
+        phone,
+      });
 
-    console.log(
-      'NEXT GEN VAULT - DEMO REGISTRATION OTP'
-    );
+      console.error(
+        'Registration SMS OTP send error:',
+        smsError
+      );
 
-    console.log(
-      `Mobile: ${displayPhone(
-        phone
-      )}`
-    );
-
-    console.log(
-      `OTP: ${otp}`
-    );
-
-    console.log(
-      'Valid for: 5 minutes'
-    );
-
-    console.log(
-      '===============================================\n'
-    );
-
+      return res
+        .status(500)
+        .json({
+          message:
+            smsError.message ||
+            'Unable to send the mobile OTP. Please check the SMS provider configuration and try again.',
+        });
+    }
 
     return res
       .status(200)
       .json({
         message:
-          'Demo OTP generated. Check the backend terminal for the 6-digit OTP.',
+          smsResult?.provider === 'LOCAL'
+            ? 'OTP sent to your mobile number (check backend server terminal in local SMS mode).'
+            : 'OTP sent to your mobile number.',
 
         phone,
 
@@ -506,7 +493,7 @@ export async function requestRegistrationOTP(
       .status(500)
       .json({
         message:
-          'Unable to generate the demo OTP. Please try again.',
+          'Unable to send the mobile OTP. Please try again.',
       });
   }
 }
@@ -547,20 +534,6 @@ export async function verifyRegistrationOTP(
 
 
     if (
-      !isAllowedDemoMobile(
-        phone
-      )
-    ) {
-      return res
-        .status(400)
-        .json({
-          message:
-            'Demo mode: please use one of the configured test mobile numbers shown on the registration page.',
-        });
-    }
-
-
-    if (
       !/^\d{6}$/.test(
         otp
       )
@@ -569,7 +542,7 @@ export async function verifyRegistrationOTP(
         .status(400)
         .json({
           message:
-            'Enter the 6-digit OTP shown in the backend terminal.',
+            'Enter the 6-digit OTP sent to your mobile number.',
         });
     }
 
@@ -808,18 +781,7 @@ export async function requestRegistrationEmailOTP(
     }
 
 
-    const dummyEmailOtp =
-      process.env.ALLOW_DUMMY_EMAIL_OTP === 'true';
-
-    const configuredDevOtp =
-      dummyEmailOtp &&
-      process.env.NODE_ENV !== 'production' &&
-      process.env.DEV_EMAIL_OTP
-        ? String(process.env.DEV_EMAIL_OTP).trim()
-        : null;
-
     const otp =
-      configuredDevOtp ||
       crypto
         .randomInt(
           100000,
@@ -890,65 +852,41 @@ export async function requestRegistrationEmailOTP(
     }
 
 
-    if (dummyEmailOtp) {
-      /*
-      =========================================
-      DEVELOPMENT DUMMY MODE
-      =========================================
-      OTP is printed to the backend console instead of
-      being delivered via SMTP. Enabled by:
-        ALLOW_DUMMY_EMAIL_OTP=true
-      */
+    try {
+      const emailContent = registrationOtpTemplate({
+        name: email,
+        otp,
+      });
 
-      console.log('\n===============================================');
-      console.log('NEXT GEN VAULT - DEMO REGISTRATION EMAIL OTP');
-      console.log(`Email: ${email}`);
-      console.log(`OTP: ${otp}`);
-      console.log('Valid for: 5 minutes');
-      console.log('===============================================\n');
+      await sendTransactionalEmail({
+        to: email,
+        ...emailContent,
+      });
+    } catch (mailError) {
+      await RegistrationEmailVerification.deleteOne({
+        email,
+      });
 
-    } else {
-      try {
-        const emailContent = registrationOtpTemplate({
-          name: email,
-          otp,
+      console.error(
+        'Registration email OTP send error:',
+        mailError
+      );
+
+      return res
+        .status(500)
+        .json({
+          message:
+            'Unable to send the email OTP. Please check the email configuration and try again.',
         });
-
-        await sendTransactionalEmail({
-          to: email,
-          ...emailContent,
-        });
-      } catch (mailError) {
-        await RegistrationEmailVerification.deleteOne({
-          email,
-        });
-
-        console.error(
-          'Registration email OTP send error:',
-          mailError
-        );
-
-        return res
-          .status(500)
-          .json({
-            message:
-              'Unable to send the email OTP. Please check the email configuration and try again.',
-          });
-      }
     }
 
     return res
       .status(200)
       .json({
         message:
-          dummyEmailOtp
-            ? 'Demo OTP generated. Check the backend terminal for the 6-digit OTP.'
-            : 'OTP sent to your email address.',
+          'OTP sent to your email address.',
 
         email,
-
-        demoMode:
-          dummyEmailOtp,
 
         expiresInSeconds:
           OTP_EXPIRY_MS /
@@ -1086,22 +1024,11 @@ export async function verifyRegistrationEmailOTP(
     }
 
 
-    const dummyEmailOtp =
-      process.env.ALLOW_DUMMY_EMAIL_OTP === 'true';
-
-    const configuredDevOtp =
-      dummyEmailOtp &&
-      process.env.NODE_ENV !== 'production' &&
-      process.env.DEV_EMAIL_OTP
-        ? String(process.env.DEV_EMAIL_OTP).trim()
-        : null;
-
     const approved =
-      (configuredDevOtp && otp === configuredDevOtp) ||
-      (await bcrypt.compare(
+      await bcrypt.compare(
         otp,
         session.otpHash
-      ));
+      );
 
 
     if (!approved) {
@@ -1205,7 +1132,9 @@ export async function registerOwner(
     name,
     username,
     email: rawEmail,
+    emailVerificationToken,
     phone: rawPhone,
+    phoneVerificationToken,
     password,
     confirmPassword,
   } = req.body;
@@ -1224,7 +1153,9 @@ export async function registerOwner(
     !name ||
     !username ||
     !email ||
+    !emailVerificationToken ||
     !phone ||
+    !phoneVerificationToken ||
     !password ||
     !confirmPassword
   ) {
@@ -1232,7 +1163,7 @@ export async function registerOwner(
       .status(400)
       .json({
         message:
-          'Name, username, email, mobile number, password, and confirmation are required.',
+          'Name, username, verified email, verified mobile number, password, and confirmation are required.',
       });
   }
 
@@ -1293,6 +1224,70 @@ export async function registerOwner(
       });
   }
 
+  const emailProof =
+    await RegistrationEmailVerification
+      .findOne({
+        email,
+        tokenHash:
+          hashToken(
+            String(
+              emailVerificationToken
+            )
+          ),
+        verifiedAt: {
+          $ne:
+            null,
+        },
+        expiresAt: {
+          $gt:
+            new Date(),
+        },
+      })
+      .select(
+        '+tokenHash'
+      );
+
+  if (!emailProof) {
+    return res
+      .status(403)
+      .json({
+        message:
+          'Email verification is missing or expired. Verify your email address again.',
+      });
+  }
+
+  const phoneProof =
+    await RegistrationPhoneVerification
+      .findOne({
+        phone,
+        tokenHash:
+          hashToken(
+            String(
+              phoneVerificationToken
+            )
+          ),
+        verifiedAt: {
+          $ne:
+            null,
+        },
+        expiresAt: {
+          $gt:
+            new Date(),
+        },
+      })
+      .select(
+        '+tokenHash'
+      );
+
+  if (!phoneProof) {
+    return res
+      .status(403)
+      .json({
+        message:
+          'Mobile verification is missing or expired. Verify your mobile number again.',
+      });
+  }
+
   const normalizedUsername =
     username
       .trim()
@@ -1348,10 +1343,10 @@ export async function registerOwner(
           normalizedUsername,
         email,
         emailVerified:
-          false,
+          true,
         phone,
         phoneVerified:
-          false,
+          true,
         passwordHash,
         role:
           'USER',
@@ -1388,27 +1383,15 @@ export async function registerOwner(
         },
       });
 
-    await RegistrationEmailVerification.deleteOne({
-      email:
-        user.email,
+    await RegistrationPhoneVerification.deleteOne({
+      _id:
+        phoneProof._id,
     });
 
-    let verificationEmailSent =
-      false;
-
-    try {
-      await createEmailVerificationSession(
-        user
-      );
-
-      verificationEmailSent =
-        true;
-    } catch (mailError) {
-      console.error(
-        'Registration verification email failed:',
-        mailError.message
-      );
-    }
+    await RegistrationEmailVerification.deleteOne({
+      _id:
+        emailProof._id,
+    });
 
     await writeAudit(req, {
       action:
@@ -1418,9 +1401,10 @@ export async function registerOwner(
       entityId:
         user._id,
       description:
-        'New user registration created and queued for email/admin verification.',
+        'New user registration created with verified email and mobile number, queued for admin approval.',
       metadata: {
-        verificationEmailSent,
+        emailVerified: true,
+        phoneVerified: true,
       },
     });
 
@@ -1428,11 +1412,10 @@ export async function registerOwner(
       .status(201)
       .json({
         message:
-          verificationEmailSent
-            ? 'Registration received. A verification link was sent to your email. Your Aadhaar is also awaiting administrator approval.'
-            : 'Registration received, but the verification email could not be sent. Use Resend Verification Email before signing in.',
+          'Registration received. Your email and mobile number are verified, and your Aadhaar is awaiting administrator approval.',
 
-        verificationEmailSent,
+        emailVerified: true,
+        phoneVerified: true,
 
         email:
           user.email,

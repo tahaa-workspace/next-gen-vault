@@ -88,7 +88,9 @@ export async function registerUser({
   name,
   username,
   email,
+  emailVerificationToken,
   phone,
+  phoneVerificationToken,
   password,
   confirmPassword,
   aadhaar,
@@ -98,7 +100,9 @@ export async function registerUser({
   formData.append('name', name);
   formData.append('username', username);
   formData.append('email', email);
+  formData.append('emailVerificationToken', emailVerificationToken);
   formData.append('phone', phone);
+  formData.append('phoneVerificationToken', phoneVerificationToken);
   formData.append('password', password);
   formData.append('confirmPassword', confirmPassword);
   formData.append('aadhaar', aadhaar);

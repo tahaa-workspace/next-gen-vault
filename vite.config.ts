@@ -25,6 +25,8 @@ export default defineConfig({
         target: 'http://localhost:5000',
         changeOrigin: true,
         secure: false,
+        timeout: 30000,
+        proxyTimeout: 30000,
         configure: (proxy, options) => {
           proxy.on('error', (err, req, res) => {
             console.error('Proxy error:', err);

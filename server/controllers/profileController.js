@@ -4,6 +4,7 @@ import crypto from 'crypto';
 import User from '../models/User.js';
 import ProfileContactVerification from '../models/ProfileContactVerification.js';
 import { sendTransactionalEmail } from '../services/mailService.js';
+import { sendRegistrationSmsOtp } from '../services/smsService.js';
 import { securityOtpTemplate } from '../services/emailTemplates.js';
 
 const SALT_ROUNDS = 12;
@@ -306,12 +307,6 @@ export async function requestPhoneChangeOTP(req, res) {
       });
     }
 
-    if (!DEMO_MOBILES.has(phone)) {
-      return res.status(400).json({
-        message: 'Demo mode: please use one of the configured test mobile numbers.',
-      });
-    }
-
     const duplicate = await User.findOne({
       phone,
       _id: { $ne: user._id },
@@ -334,15 +329,28 @@ export async function requestPhoneChangeOTP(req, res) {
       });
     }
 
-    console.log('\n===============================================');
-    console.log('NEXT GEN VAULT - DEMO PROFILE MOBILE OTP');
-    console.log(`Mobile: ${displayPhone(phone)}`);
-    console.log(`OTP: ${result.otp}`);
-    console.log('Valid for: 5 minutes');
-    console.log('===============================================\n');
+    let smsResult;
+    try {
+      smsResult = await sendRegistrationSmsOtp({
+        to: phone,
+        otp: result.otp,
+      });
+    } catch (smsError) {
+      await ProfileContactVerification.deleteOne({
+        userId: user._id,
+        type: 'PHONE',
+      });
+      console.error('Profile SMS OTP send error:', smsError);
+      return res.status(500).json({
+        message: smsError.message || 'Unable to send the mobile OTP. Please try again.',
+      });
+    }
 
     return res.status(200).json({
-      message: 'Demo OTP generated. Check the backend terminal for the 6-digit OTP.',
+      message:
+        smsResult?.provider === 'LOCAL'
+          ? 'OTP sent to your mobile number (check backend server terminal in local SMS mode).'
+          : 'OTP sent to your mobile number.',
       phone,
       expiresInSeconds: OTP_EXPIRY_MS / 1000,
     });
@@ -365,7 +373,7 @@ export async function verifyPhoneChangeOTP(req, res) {
     }
 
     if (!/^\d{6}$/.test(otp)) {
-      return res.status(400).json({ message: 'Enter the 6-digit OTP shown in the backend terminal.' });
+      return res.status(400).json({ message: 'Enter the 6-digit OTP sent to your mobile number.' });
     }
 
     if (phone === normalizePhone(user.phone)) {
