@@ -2,6 +2,8 @@ import mongoose from 'mongoose';
 
 const { Schema } = mongoose;
 
+export const MAX_CLAIM_ATTEMPTS = 3;
+
 export const LEGACY_ALLOCATION_STATUSES = [
   'ACTIVE',
   'PENDING',
@@ -48,6 +50,12 @@ const legacyAllocationSchema = new Schema(
     },
     releaseDate: { type: Date, default: null },
     revokedAt: { type: Date, default: null },
+    claimAttemptsUsed: { type: Number, default: 0, min: 0 },
+    claimLocked: { type: Boolean, default: false, index: true },
+    claimLockedAt: { type: Date, default: null },
+    claimLockReason: { type: String, default: '', trim: true, maxlength: 500 },
+    claimUnlockedAt: { type: Date, default: null },
+    claimUnlockedBy: { type: Schema.Types.ObjectId, ref: 'User', default: null },
   },
   { timestamps: true }
 );

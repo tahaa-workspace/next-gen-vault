@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import streamifier from 'streamifier';
 import cloudinary from '../config/cloudinary.js';
 import LegacyClaim from '../models/LegacyClaim.js';
+import LegacyAllocation, { MAX_CLAIM_ATTEMPTS } from '../models/LegacyAllocation.js';
 import User from '../models/User.js';
 import { createNotification } from '../services/notificationService.js';
 import { claimStageTemplate } from '../services/emailTemplates.js';
@@ -573,6 +574,31 @@ export async function rejectLegacyClaim(
     claim.status = 'REJECTED_PLATFORM_CLAIM';
     await claim.save();
 
+    let claimAttemptsUsed = 0;
+    let allocationLocked = false;
+
+    if (claim.allocationId) {
+      const allocation = await LegacyAllocation.findById(claim.allocationId);
+      if (allocation) {
+        allocation.claimAttemptsUsed = (allocation.claimAttemptsUsed || 0) + 1;
+        claimAttemptsUsed = allocation.claimAttemptsUsed;
+        if (allocation.claimAttemptsUsed >= MAX_CLAIM_ATTEMPTS) {
+          allocation.claimLocked = true;
+          allocation.claimLockedAt = new Date();
+          allocation.claimLockReason =
+            `Locked automatically after ${MAX_CLAIM_ATTEMPTS} rejected claim attempts.`;
+          allocationLocked = true;
+        }
+        await allocation.save();
+      }
+    }
+
+    const attemptsNote = allocationLocked
+      ? ` This allocation is now locked after ${MAX_CLAIM_ATTEMPTS} rejected claim attempts. Contact an administrator to unlock it.`
+      : claimAttemptsUsed > 0
+        ? ` Attempt ${claimAttemptsUsed} of ${MAX_CLAIM_ATTEMPTS} used (${MAX_CLAIM_ATTEMPTS - claimAttemptsUsed} remaining).`
+        : '';
+
     const claimant = await User.findById(claim.claimantId || claim.beneficiaryId)
       .select('name email');
 
@@ -581,25 +607,29 @@ export async function rejectLegacyClaim(
         (process.env.APP_BASE_URL || process.env.FRONTEND_URL || 'http://localhost:5173')
           .replace(/\/$/, '') + '/legacy-access';
 
+      const notificationMessage =
+        'Your legacy access claim was rejected by the ' +
+        rejectionSource.toLowerCase() +
+        '. Reason: ' + remarks +
+        attemptsNote;
+
       await createNotification({
         req,
         recipientId: claimant._id,
         type: 'LEGACY_REJECTED',
-        title: 'Legacy access claim rejected',
-        message:
-          'Your legacy access claim was rejected by the ' +
-          rejectionSource.toLowerCase() +
-          '. Reason: ' + remarks,
+        title: allocationLocked
+          ? 'Legacy access claim rejected (allocation locked)'
+          : 'Legacy access claim rejected',
+        message: notificationMessage,
         relatedEntityType: 'LegacyClaim',
         relatedEntityId: claim._id,
         email: claimant.email,
         emailContent: claimStageTemplate({
           recipientName: claimant.name,
-          subject: 'Legacy Access Claim Rejected – NextGen Vault',
-          message:
-            'Your legacy access claim was rejected by the ' +
-            rejectionSource.toLowerCase() +
-            '. Reason: ' + remarks,
+          subject: allocationLocked
+            ? 'Legacy Allocation Locked – NextGen Vault'
+            : 'Legacy Access Claim Rejected – NextGen Vault',
+          message: notificationMessage,
           appUrl,
         }),
       });
@@ -612,18 +642,28 @@ export async function rejectLegacyClaim(
           : 'LAWYER_LEGACY_CLAIM_REJECTED',
       entityType: 'LegacyClaim',
       entityId: claim._id,
-      description: rejectionSource + ' rejected a legacy access claim.',
+      description: allocationLocked
+        ? rejectionSource + ' rejected a legacy access claim and the allocation was locked after reaching the attempt limit.'
+        : rejectionSource + ' rejected a legacy access claim.',
       metadata: {
         reason: remarks,
         allocationId: claim.allocationId?.toString() || null,
+        claimAttemptsUsed,
+        maxClaimAttempts: MAX_CLAIM_ATTEMPTS,
+        allocationLocked,
       },
     });
 
     return res.status(200).json({
-      message: 'Legacy Access Claim rejected and retained in claim history.',
+      message: allocationLocked
+        ? `Legacy Access Claim rejected. This allocation is now locked after ${MAX_CLAIM_ATTEMPTS} rejected attempts.`
+        : 'Legacy Access Claim rejected and retained in claim history.',
       deleted: false,
       claimId: claim._id.toString(),
       status: claim.status,
+      claimAttemptsUsed,
+      maxClaimAttempts: MAX_CLAIM_ATTEMPTS,
+      allocationLocked,
     });
   } catch (error) {
     console.error('Reject legacy claim error:', error);

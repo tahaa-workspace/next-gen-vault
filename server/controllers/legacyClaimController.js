@@ -5,7 +5,7 @@ import streamifier from 'streamifier';
 import LegacyClaim from '../models/LegacyClaim.js';
 import User from '../models/User.js';
 import Document from '../models/Document.js';
-import LegacyAllocation from '../models/LegacyAllocation.js';
+import LegacyAllocation, { MAX_CLAIM_ATTEMPTS } from '../models/LegacyAllocation.js';
 import { createNotification } from '../services/notificationService.js';
 import { claimStageTemplate } from '../services/emailTemplates.js';
 import { writeAudit } from '../services/auditService.js';
@@ -664,6 +664,7 @@ async function enrichClaimWithAssignedRecords(
   claim
 ) {
   let assignedDocuments = [];
+  let allocationLock = null;
 
   if (claim.allocationId) {
     const allocationId =
@@ -677,6 +678,16 @@ async function enrichClaimWithAssignedRecords(
         'assetId',
         'title recordType category originalName fileType fileSize ownerId'
       );
+
+    if (allocation) {
+      allocationLock = {
+        claimLocked: Boolean(allocation.claimLocked),
+        claimAttemptsUsed: allocation.claimAttemptsUsed ?? 0,
+        maxClaimAttempts: MAX_CLAIM_ATTEMPTS,
+        claimLockedAt: allocation.claimLockedAt || null,
+        claimLockReason: allocation.claimLockReason || '',
+      };
+    }
 
     if (
       allocation?.assetId &&
@@ -728,6 +739,8 @@ async function enrichClaimWithAssignedRecords(
 
   return {
     ...claimPayload(claim),
+
+    allocationLock,
 
     assignedRecords,
 
@@ -1108,6 +1121,20 @@ export async function createLegacyClaim(
       });
   }
 
+  if (
+    allocation.claimLocked ||
+    (allocation.claimAttemptsUsed ?? 0) >= MAX_CLAIM_ATTEMPTS
+  ) {
+    return res
+      .status(403)
+      .json({
+        message: `This legacy allocation is locked after ${MAX_CLAIM_ATTEMPTS} rejected claim attempts. Contact an administrator to unlock it.`,
+        claimLocked: true,
+        claimAttemptsUsed: allocation.claimAttemptsUsed ?? MAX_CLAIM_ATTEMPTS,
+        maxClaimAttempts: MAX_CLAIM_ATTEMPTS,
+      });
+  }
+
   const existing =
     await LegacyClaim.findOne({
       allocationId: allocation._id,
@@ -1119,7 +1146,6 @@ export async function createLegacyClaim(
           'MORE_INFORMATION_REQUIRED',
           'UNDER_LAWYER_REVIEW',
           'APPROVED_INFORMATION_RELEASED',
-          'REJECTED_PLATFORM_CLAIM',
         ],
       },
     }).lean();

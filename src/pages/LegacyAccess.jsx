@@ -254,9 +254,21 @@ export default function LegacyAccess() {
               const claim = claimForAllocation(claims, allocation.id);
               const claimApproved =
                 claim?.status === 'APPROVED_INFORMATION_RELEASED';
+              const claimRejected =
+                claim?.status === 'REJECTED_PLATFORM_CLAIM';
+              const maxAttempts = allocation.maxClaimAttempts ?? 3;
+              const attemptsUsed = allocation.claimAttemptsUsed ?? 0;
+              const attemptsRemaining = Math.max(0, maxAttempts - attemptsUsed);
+              const claimLocked =
+                Boolean(allocation.claimLocked) || attemptsUsed >= maxAttempts;
               const canOpen =
                 allocation.status === 'RELEASED' &&
                 claimApproved;
+              const canSubmitClaim =
+                !canOpen &&
+                !claimLocked &&
+                (!claim || claimRejected) &&
+                !['REVOKED', 'EXPIRED'].includes(allocation.status);
 
               return (
                 <article key={allocation.id} className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -319,9 +331,24 @@ export default function LegacyAccess() {
                                 );
                               })}
                             </div>
+                            {claimRejected && !claimLocked && (
+                              <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                                Attempt <strong>{attemptsUsed}</strong> of <strong>{maxAttempts}</strong> rejected. You have <strong>{attemptsRemaining}</strong> attempt{attemptsRemaining === 1 ? '' : 's'} remaining before this allocation is locked.
+                              </p>
+                            )}
+                            {claimLocked && (
+                              <p className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+                                Claiming for this allocation is locked after {maxAttempts} rejected attempts. Contact an administrator to unlock it.
+                              </p>
+                            )}
                           </div>
                         );
                       })()}
+                      {!claim && claimLocked && (
+                        <p className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+                          Claiming for this allocation is locked after {maxAttempts} rejected attempts. Contact an administrator to unlock it.
+                        </p>
+                      )}
                     </div>
 
                     <div className="flex flex-wrap gap-2">
@@ -391,22 +418,20 @@ export default function LegacyAccess() {
                         </div>
                       )}
 
-                      {!canOpen &&
-                        !claim &&
-                        !['REVOKED', 'EXPIRED'].includes(allocation.status) && (
+                      {canSubmitClaim && (
                         <button
                           type="button"
                           onClick={() => setClaimingId((current) => current === allocation.id ? null : allocation.id)}
                           className="btn-primary"
                         >
                           <ShieldCheck size={16} />
-                          Claim Access
+                          {claimRejected ? 'Re-claim Access' : 'Claim Access'}
                         </button>
                       )}
                     </div>
                   </div>
 
-                  {claimingId === allocation.id && !claim && (
+                  {claimingId === allocation.id && canSubmitClaim && (
                     <form
                       onSubmit={(event) => handleClaim(event, allocation.id)}
                       className="mt-6 rounded-2xl border border-indigo-100 bg-indigo-50/40 p-5"

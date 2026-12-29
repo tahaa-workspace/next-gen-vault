@@ -1,7 +1,7 @@
 import cloudinary from '../config/cloudinary.js';
 import User from '../models/User.js';
 import Document from '../models/Document.js';
-import LegacyAllocation from '../models/LegacyAllocation.js';
+import LegacyAllocation, { MAX_CLAIM_ATTEMPTS } from '../models/LegacyAllocation.js';
 import { sendTransactionalEmail } from '../services/mailService.js';
 import { claimStageTemplate } from '../services/emailTemplates.js';
 import { writeAudit } from '../services/auditService.js';
@@ -1358,6 +1358,11 @@ export async function listAdminLegacyAllocations(req, res) {
         status: allocation.status,
         releaseCondition: allocation.releaseCondition,
         releaseDate: allocation.releaseDate,
+        claimAttemptsUsed: allocation.claimAttemptsUsed ?? 0,
+        maxClaimAttempts: MAX_CLAIM_ATTEMPTS,
+        claimLocked: Boolean(allocation.claimLocked),
+        claimLockedAt: allocation.claimLockedAt || null,
+        claimLockReason: allocation.claimLockReason || '',
         createdAt: allocation.createdAt,
         updatedAt: allocation.updatedAt,
       })),
@@ -1365,5 +1370,80 @@ export async function listAdminLegacyAllocations(req, res) {
   } catch (error) {
     console.error('Admin list legacy allocations error:', error);
     return res.status(500).json({ message: 'Unable to load legacy allocations.' });
+  }
+}
+
+export async function unlockLegacyAllocation(req, res) {
+  try {
+    const allocation = await LegacyAllocation.findById(req.params.id)
+      .populate('allocatedTo', 'name email')
+      .populate('assetId', 'title');
+
+    if (!allocation) {
+      return res.status(404).json({ message: 'Legacy allocation not found.' });
+    }
+
+    const wasLocked = Boolean(allocation.claimLocked);
+    const previousAttempts = allocation.claimAttemptsUsed ?? 0;
+
+    allocation.claimLocked = false;
+    allocation.claimLockedAt = null;
+    allocation.claimLockReason = '';
+    allocation.claimAttemptsUsed = 0;
+    allocation.claimUnlockedAt = new Date();
+    allocation.claimUnlockedBy = req.user.id;
+    await allocation.save();
+
+    if (allocation.allocatedTo) {
+      const appUrl =
+        (process.env.APP_BASE_URL || process.env.FRONTEND_URL || 'http://localhost:5173')
+          .replace(/\/$/, '') + '/legacy-access';
+      const assetTitle = allocation.assetId?.title || 'your allocated legacy asset';
+      const message =
+        `An administrator has unlocked claiming for "${assetTitle}". Your claim attempt limit has been reset and you can now submit a new legacy access claim.`;
+
+      await createNotification({
+        req,
+        recipientId: allocation.allocatedTo._id,
+        type: 'LEGACY_ALLOCATION',
+        title: 'Legacy allocation unlocked',
+        message,
+        relatedEntityType: 'LegacyAllocation',
+        relatedEntityId: allocation._id,
+        email: allocation.allocatedTo.email,
+        emailContent: claimStageTemplate({
+          recipientName: allocation.allocatedTo.name || 'there',
+          subject: 'Legacy Allocation Unlocked – NextGen Vault',
+          message,
+          appUrl,
+        }),
+      });
+    }
+
+    await writeAudit(req, {
+      action: 'ADMIN_LEGACY_ALLOCATION_UNLOCKED',
+      entityType: 'LegacyAllocation',
+      entityId: allocation._id,
+      description: 'Administrator unlocked a legacy allocation and reset its claim attempt count.',
+      metadata: {
+        wasLocked,
+        previousAttempts,
+        maxClaimAttempts: MAX_CLAIM_ATTEMPTS,
+        allocatedTo: allocation.allocatedTo?._id?.toString() || null,
+      },
+    });
+
+    return res.status(200).json({
+      message: 'Legacy allocation unlocked and claim attempts reset.',
+      allocation: {
+        id: allocation._id.toString(),
+        claimLocked: false,
+        claimAttemptsUsed: 0,
+        maxClaimAttempts: MAX_CLAIM_ATTEMPTS,
+      },
+    });
+  } catch (error) {
+    console.error('Admin unlock legacy allocation error:', error);
+    return res.status(500).json({ message: 'Unable to unlock legacy allocation.' });
   }
 }

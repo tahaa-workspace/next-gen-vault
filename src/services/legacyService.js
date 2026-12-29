@@ -274,6 +274,12 @@ export async function getAdminLegacyAllocations(params = {}) {
   );
 }
 
+export async function unlockAdminLegacyAllocation(id) {
+  return request('/admin/legacy-allocations/' + id + '/unlock', {
+    method: 'PATCH',
+  });
+}
+
 export async function getAdminAuditLogs(params = {}) {
   const query = new URLSearchParams(
     Object.entries(params).filter(([, value]) => value !== '' && value != null)

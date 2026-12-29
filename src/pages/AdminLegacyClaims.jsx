@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle2, Clock3, Eye, FileText, Loader2, Scale, ShieldCheck, XCircle, Landmark, CreditCard, FolderOpen, MessageSquareMore } from 'lucide-react';
+import { CheckCircle2, Clock3, Eye, FileText, Loader2, LockOpen, Scale, ShieldCheck, XCircle, Landmark, CreditCard, FolderOpen, MessageSquareMore } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import { useToast } from '../context/ToastContext';
 import {
@@ -11,6 +11,7 @@ import {
   rejectClaim,
   requestClaimInformation,
   reviewClaimAsAdmin,
+  unlockAdminLegacyAllocation,
 } from '../services/legacyService';
 
 function statusLabel(status) {
@@ -168,6 +169,29 @@ const reject = async (claim) => {
 
 
 
+  const unlockAllocation = async (claim) => {
+    if (!claim.allocationId) return;
+    const confirmed = window.confirm(
+      'Unlock this legacy allocation and reset its claim attempt counter to 0?'
+    );
+    if (!confirmed) return;
+
+    setWorkingId(claim.id);
+    setError('');
+    try {
+      await unlockAdminLegacyAllocation(claim.allocationId);
+      toast.success('Legacy allocation unlocked and claim attempts reset.');
+      window.dispatchEvent(new Event('nextgen:notifications-changed'));
+      await load();
+    } catch (err) {
+      const msg = err?.message || 'Unable to unlock legacy allocation.';
+      setError(msg);
+      toast.error(msg);
+    } finally {
+      setWorkingId(null);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-ink-50">
       <Navbar />
@@ -250,6 +274,27 @@ const reject = async (claim) => {
 
   </div>
 )}
+            {claim.allocationLock?.claimLocked && (
+              <div className="flex flex-col gap-3 border-t border-red-100 bg-red-50 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="text-sm font-semibold text-red-800">
+                    Allocation locked ({claim.allocationLock.claimAttemptsUsed} / {claim.allocationLock.maxClaimAttempts} rejected attempts)
+                  </p>
+                  <p className="mt-1 text-xs text-red-700">
+                    {claim.allocationLock.claimLockReason || 'Further claims for this allocation are blocked until unlocked by an administrator.'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={workingId === claim.id}
+                  onClick={() => unlockAllocation(claim)}
+                  className="btn-secondary shrink-0 border-red-200 text-red-700 hover:bg-red-100"
+                >
+                  <LockOpen size={15} />
+                  Unlock Allocation
+                </button>
+              </div>
+            )}
             {claim.adminReview?.remarks && <div className="border-t border-ink-100 px-5 py-3 text-sm text-ink-600"><span className="font-semibold">Admin review:</span> {claim.adminReview.remarks}</div>}
             {claim.lawyerReview?.remarks && <div className="border-t border-ink-100 px-5 py-3 text-sm text-ink-600"><span className="font-semibold">Lawyer review:</span> {claim.lawyerReview.remarks}</div>}
           </section>;

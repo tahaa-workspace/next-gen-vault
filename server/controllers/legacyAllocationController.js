@@ -1,4 +1,4 @@
-import LegacyAllocation from '../models/LegacyAllocation.js';
+import LegacyAllocation, { MAX_CLAIM_ATTEMPTS } from '../models/LegacyAllocation.js';
 import Document from '../models/Document.js';
 import User from '../models/User.js';
 import { legacyAllocationTemplate, claimStageTemplate } from '../services/emailTemplates.js';
@@ -39,6 +39,11 @@ function allocationPayload(allocation) {
     releaseCondition: allocation.releaseCondition,
     releaseDate: allocation.releaseDate,
     revokedAt: allocation.revokedAt,
+    claimAttemptsUsed: allocation.claimAttemptsUsed ?? 0,
+    maxClaimAttempts: MAX_CLAIM_ATTEMPTS,
+    claimLocked: Boolean(allocation.claimLocked),
+    claimLockedAt: allocation.claimLockedAt || null,
+    claimLockReason: allocation.claimLockReason || '',
     createdAt: allocation.createdAt,
     updatedAt: allocation.updatedAt,
   };
