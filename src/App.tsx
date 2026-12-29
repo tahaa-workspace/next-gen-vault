@@ -42,15 +42,18 @@ type AuthUser = {
   createdAt?: string;
 };
 
+type AuthContextValue = {
+  hydrated: boolean;
+  isAuthenticated: boolean;
+  user: AuthUser | null;
+};
+
 type PublicOnlyRouteProps = {
   children: ReactNode;
 };
 
 function SessionAwareRedirect() {
-  const auth = useAuth() as any;
-  const hydrated = auth.hydrated;
-  const isAuthenticated = auth.isAuthenticated;
-  const user = auth.user as AuthUser | null;
+  const { hydrated, isAuthenticated, user } = useAuth() as unknown as AuthContextValue;
 
   if (!hydrated) {
     return (
@@ -72,10 +75,7 @@ function SessionAwareRedirect() {
 }
 
 function PublicOnlyRoute({ children }: PublicOnlyRouteProps) {
-  const auth = useAuth() as any;
-  const hydrated = auth.hydrated;
-  const isAuthenticated = auth.isAuthenticated;
-  const user = auth.user as AuthUser | null;
+  const { hydrated, isAuthenticated, user } = useAuth() as unknown as AuthContextValue;
 
   if (!hydrated) {
     return (
