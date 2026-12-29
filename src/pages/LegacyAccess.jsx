@@ -261,10 +261,13 @@ export default function LegacyAccess() {
               const attemptsRemaining = Math.max(0, maxAttempts - attemptsUsed);
               const claimLocked =
                 Boolean(allocation.claimLocked) || attemptsUsed >= maxAttempts;
+              const isGeneral =
+                (allocation.asset?.recordType || 'GENERAL') === 'GENERAL';
               const canOpen =
-                allocation.status === 'RELEASED' &&
-                claimApproved;
+                (isGeneral && !['REVOKED', 'EXPIRED'].includes(allocation.status)) ||
+                (allocation.status === 'RELEASED' && claimApproved);
               const canSubmitClaim =
+                !isGeneral &&
                 !canOpen &&
                 !claimLocked &&
                 (!claim || claimRejected) &&

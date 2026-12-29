@@ -363,13 +363,17 @@ async function resolveDocumentAuthorization(document, userId, requireDownload = 
         return { allowed: false, isOwner: false, allocation };
     }
 
+    if ((document.recordType || "GENERAL") === "GENERAL") {
+        return { allowed: true, isOwner: false, allocation };
+    }
+
     /*
     =========================================================================
-    ALLOCATION DOES NOT EQUAL FILE ACCESS
+    ALLOCATION DOES NOT EQUAL FILE ACCESS (LEGACY / LOCKED RECORDS)
     =========================================================================
-    The allocation only designates the recipient. A matching approved claim
-    and a RELEASED allocation are both required before document bytes leave
-    the backend.
+    For ASSET and LIABILITY records, the allocation only designates the
+    recipient. A matching approved claim and a RELEASED allocation are both
+    required before document bytes leave the backend.
     */
     const approvedClaim = await LegacyClaim.exists({
         allocationId: allocation._id,
