@@ -18,7 +18,6 @@ import {
 
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { homeForRole } from './ProtectedRoute';
 import {
   getNotifications,
   getUnreadNotificationCount,
@@ -140,15 +139,6 @@ export default function Navbar() {
       return;
     }
 
-    if (item.type === 'LEGAL_REQUEST') {
-      navigate(
-        user.role === 'LAWYER'
-          ? '/lawyer/consultations'
-          : '/legal-assistance'
-      );
-      return;
-    }
-
     navigate('/notifications');
   };
 
@@ -158,21 +148,18 @@ export default function Navbar() {
       return [
         { label: 'Dashboard', path: '/admin', icon: LayoutDashboard, exact: true },
         { label: 'Legacy Claims', path: '/admin/legacy-claims', icon: FileText },
-        { label: 'Legal Requests', path: '/admin/legal-requests', icon: Briefcase },
         { label: 'Audit Logs', path: '/admin/audit-logs', icon: FileSearch2 },
       ];
     }
     if (user.role === 'LAWYER') {
       return [
         { label: 'Dashboard', path: '/lawyer', icon: LayoutDashboard, exact: true },
-        { label: 'Consultations', path: '/lawyer/consultations', icon: Briefcase },
       ];
     }
     // Default USER
     return [
       { label: 'Dashboard', path: '/user', icon: LayoutDashboard, exact: true },
       { label: 'Legacy Access', path: '/legacy-access', icon: Archive },
-      { label: 'Legal Assistance', path: '/legal-assistance', icon: Briefcase },
     ];
   };
 
@@ -192,8 +179,9 @@ export default function Navbar() {
         <div className="flex min-w-0 items-center gap-3 lg:gap-5">
           <button
             type="button"
-            onClick={() => navigate(homeForRole(user.role))}
+            onClick={() => navigate('/')}
             className="group flex shrink-0 items-center gap-2.5 rounded-xl p-1 text-left transition hover:opacity-90"
+            title="Go to homepage"
           >
             <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-ink-200/80">
               <img

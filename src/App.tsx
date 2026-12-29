@@ -23,12 +23,9 @@ import ChangePassword from './pages/ChangePassword';
 import AdminDashboard from './pages/AdminDashboard';
 import AdminLegacyClaims from './pages/AdminLegacyClaims';
 import AdminAuditLogs from './pages/AdminAuditLogs';
-import AdminLegalRequests from './pages/AdminLegalRequests';
 import UserDashboard from './pages/UserDashboard';
 import LegacyAccess from './pages/LegacyAccess';
 import Notifications from './pages/Notifications';
-import LegalAssistance from './pages/LegalAssistance';
-import LawyerConsultations from './pages/LawyerConsultations';
 import LawyerDashboard from './pages/LawyerDashboard';
 import Profile from './pages/Profile';
 
@@ -194,15 +191,6 @@ export default function App() {
           />
 
           <Route
-            path="/legal-assistance"
-            element={
-              <ProtectedRoute allowedRoles={['USER']}>
-                <LegalAssistance />
-              </ProtectedRoute>
-            }
-          />
-
-          <Route
             path="/notifications"
             element={
               <ProtectedRoute allowedRoles={['USER', 'LAWYER', 'ADMIN']}>
@@ -221,15 +209,6 @@ export default function App() {
           />
 
           <Route
-            path="/admin/legal-requests"
-            element={
-              <ProtectedRoute allowedRoles={['ADMIN']}>
-                <AdminLegalRequests />
-              </ProtectedRoute>
-            }
-          />
-
-          <Route
             path="/admin/audit-logs"
             element={
               <ProtectedRoute allowedRoles={['ADMIN']}>
@@ -243,15 +222,6 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={['ADMIN']}>
                 <AdminDashboard />
-              </ProtectedRoute>
-            }
-          />
-
-          <Route
-            path="/lawyer/consultations"
-            element={
-              <ProtectedRoute allowedRoles={['LAWYER']}>
-                <LawyerConsultations />
               </ProtectedRoute>
             }
           />

@@ -7,7 +7,6 @@ import {
 
 import {
   Archive,
-  Briefcase,
   Check,
   CheckCircle2,
   ChevronRight,
@@ -602,7 +601,7 @@ export default function AdminDashboard() {
 
         {/* ADMIN MODULES QUICK-ACCESS HUB */}
         <section className="mb-7">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2">
             <button
               type="button"
               onClick={() => navigate('/admin/legacy-claims')}
@@ -618,25 +617,6 @@ export default function AdminDashboard() {
                 <h3 className="font-bold text-slate-900 group-hover:text-amber-600">Legacy Claims Review</h3>
                 <p className="mt-1 text-xs leading-5 text-slate-500">
                   Review claim submissions, examine proof of demise, and route to assigned lawyers.
-                </p>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => navigate('/admin/legal-requests')}
-              className="group flex flex-col justify-between rounded-2xl border border-violet-100 bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-md"
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-50 text-violet-700 transition group-hover:bg-violet-600 group-hover:text-white">
-                  <Briefcase size={20} />
-                </div>
-                <ChevronRight size={17} className="text-slate-400 transition group-hover:translate-x-1 group-hover:text-violet-600" />
-              </div>
-              <div className="mt-4">
-                <h3 className="font-bold text-slate-900 group-hover:text-violet-600">Legal Consultations</h3>
-                <p className="mt-1 text-xs leading-5 text-slate-500">
-                  Monitor lifetime consultation requests submitted by users to registered lawyers.
                 </p>
               </div>
             </button>
