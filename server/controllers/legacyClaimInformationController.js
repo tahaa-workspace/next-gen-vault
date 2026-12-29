@@ -214,29 +214,9 @@ export async function requestMoreInformation(req, res) {
         reviewedAt: new Date(),
         remarks: message,
       };
-    } else if (req.user.role === 'LAWYER') {
-      if (!isAssignedLawyer(claim, req.user.id)) {
-        return res.status(403).json({
-          message: 'This Legacy Claim is not assigned to you.',
-        });
-      }
-
-      if (claim.status !== 'UNDER_LAWYER_REVIEW') {
-        return res.status(400).json({
-          message:
-            'Additional information can be requested only while the claim is under Lawyer review.',
-        });
-      }
-
-      returnStatus = 'UNDER_LAWYER_REVIEW';
-
-      claim.lawyerReview.reviewedBy = req.user.id;
-      claim.lawyerReview.reviewedAt = new Date();
-      claim.lawyerReview.remarks = message;
-      claim.lawyerReview.action = 'REQUEST_MORE_INFORMATION';
     } else {
       return res.status(403).json({
-        message: 'Only Admin or the assigned Lawyer can request additional information.',
+        message: 'Only Admin can request additional information. Lawyers should approve or reject the claim.',
       });
     }
 

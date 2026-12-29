@@ -31,13 +31,13 @@ function blockDeprecatedReviewActions(req, res, next) {
 
   if (action === 'HOLD') {
     return res.status(400).json({
-      message: 'Hold is no longer supported. Use Request More Information or Reject.',
+      message: 'Hold is no longer supported. Use Approve or Reject.',
     });
   }
 
   if (action === 'REQUEST_CORRECTION' || action === 'REQUEST_MORE_INFORMATION') {
     return res.status(400).json({
-      message: 'Use the dedicated Request More Information workflow so the claimant can upload additional evidence and preserve the claim history.',
+      message: 'Requesting more information is no longer supported during Lawyer verification. Reject the claim instead so the claimant can submit a new claim.',
     });
   }
 
@@ -73,7 +73,7 @@ router.get('/:id/information-requests', protect, authorize('ADMIN', 'USER', 'LAW
 router.put(
   '/:id/request-more-information',
   protect,
-  authorize('ADMIN', 'LAWYER'),
+  authorize('ADMIN'),
   requestMoreInformation
 );
 router.put('/:id/reject', protect, authorize('ADMIN', 'LAWYER'), rejectLegacyClaim);

@@ -31,7 +31,6 @@ import {
   getClaimInformationRequests,
   getLawyerClaims,
   rejectClaim,
-  requestClaimInformation,
   reviewClaimAsLawyer,
 
   // Lawyer availability
@@ -511,75 +510,6 @@ export default function LawyerDashboard() {
 
   /*
   |--------------------------------------------------------------------------
-  | REQUEST MORE INFORMATION
-  |--------------------------------------------------------------------------
-  */
-
-  const requestInfo =
-    async (claim) => {
-
-      const message =
-        window.prompt(
-          'What additional document, information, or clearer evidence is required?',
-          ''
-        ) ?? null;
-
-      if (
-        message === null
-      ) {
-        return;
-      }
-
-      if (
-        !message.trim()
-      ) {
-
-        const msg =
-          'Please specify what the Claimant must provide.';
-        setError(msg);
-        toast.warning(msg);
-
-        return;
-      }
-
-      setWorkingId(
-        claim.id
-      );
-
-      setError('');
-
-      try {
-
-        await requestClaimInformation(
-          claim.id,
-          message.trim()
-        );
-
-        toast.info('Information request sent to claimant.');
-        window.dispatchEvent(new Event('nextgen:notifications-changed'));
-        await load();
-
-      } catch (err) {
-
-        const msg =
-          err.message ||
-          'Unable to request more information.';
-        setError(msg);
-        toast.error(msg);
-
-      } finally {
-
-        setWorkingId(
-          null
-        );
-
-      }
-
-    };
-
-
-  /*
-  |--------------------------------------------------------------------------
   | REJECT CLAIM
   |--------------------------------------------------------------------------
   */
@@ -758,8 +688,9 @@ export default function LawyerDashboard() {
 
             <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-500">
               Review Claimant Legacy Claims using
-              three outcomes: approve, reject, or
-              request additional information.
+              two outcomes: approve or reject.
+              Rejected claims can be re-claimed by
+              the beneficiary within the attempt limit.
             </p>
 
           </div>
@@ -1567,32 +1498,6 @@ export default function LawyerDashboard() {
                       'UNDER_LAWYER_REVIEW' && (
 
                       <div className="flex flex-wrap justify-end gap-2 border-t border-ink-100 bg-ink-50/30 px-5 py-4">
-
-
-                        <button
-                          disabled={
-                            workingId ===
-                            claim.id
-                          }
-
-                          onClick={() =>
-                            requestInfo(
-                              claim
-                            )
-                          }
-
-                          className="rounded-lg border border-orange-200 px-3 py-2 text-xs font-semibold text-orange-700 hover:bg-orange-50"
-                        >
-
-                          <MessageSquareMore
-                            size={14}
-                            className="inline"
-                          />
-
-                          {' '}
-                          Request More Information
-
-                        </button>
 
 
                         <button

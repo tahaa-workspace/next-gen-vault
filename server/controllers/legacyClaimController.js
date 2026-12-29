@@ -2104,42 +2104,7 @@ export async function lawyerReviewClaim(
       (process.env.APP_BASE_URL || process.env.FRONTEND_URL || 'http://localhost:5173')
         .replace(/\/$/, '') + '/legacy-access';
 
-    if (action === 'REQUEST_MORE_INFORMATION') {
-      claim.status = 'MORE_INFORMATION_REQUIRED';
-      claim.lawyerReview = {
-        reviewedBy: req.user.id,
-        reviewedAt: new Date(),
-        remarks: String(remarks).trim(),
-        action,
-      };
-      await claim.save();
-
-      await createNotification({
-        req,
-        recipientId: claimant._id,
-        type: 'LAWYER_REVIEW',
-        title: 'Additional information requested',
-        message:
-          'The assigned lawyer requested additional information for your legacy access claim.',
-        relatedEntityType: 'LegacyClaim',
-        relatedEntityId: claim._id,
-        email: claimant.email,
-        emailContent: claimStageTemplate({
-          recipientName: claimant.name,
-          subject: 'More Information Required – NextGen Vault',
-          message:
-            'The assigned lawyer requested additional information for your legacy access claim.',
-          appUrl,
-        }),
-      });
-
-      await writeAudit(req, {
-        action: 'LAWYER_REQUESTED_MORE_INFORMATION',
-        entityType: 'LegacyClaim',
-        entityId: claim._id,
-        description: 'Assigned lawyer requested additional claim information.',
-      });
-    } else if (action === 'APPROVE') {
+    if (action === 'APPROVE') {
       const allocation = await LegacyAllocation.findOne({
         _id: claim.allocationId,
         allocatedTo: claimant._id,
@@ -2200,7 +2165,7 @@ export async function lawyerReviewClaim(
     } else {
       return res.status(400).json({
         message:
-          'Invalid Lawyer review action. Use APPROVE, REQUEST_MORE_INFORMATION, or the dedicated reject endpoint.',
+          'Invalid Lawyer review action. Use APPROVE or the dedicated reject endpoint.',
       });
     }
 
