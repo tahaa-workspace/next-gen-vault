@@ -7,16 +7,13 @@ import {
   FileText,
   Loader2,
   Mail,
-  Smartphone,
   Upload,
 } from 'lucide-react';
 
 import {
   registerUser,
   sendRegistrationEmailOTP,
-  sendRegistrationOTP,
   verifyRegistrationEmailOTP,
-  verifyRegistrationOTP,
 } from '../services/authService';
 
 import AuthShell from '../components/auth/AuthShell';
@@ -57,15 +54,6 @@ export default function Register() {
   const [verifiedEmail, setVerifiedEmail] = useState('');
   const [emailResendIn, setEmailResendIn] = useState(0);
 
-  const [otp, setOtp] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
-  const [otpLoading, setOtpLoading] = useState(false);
-  const [verifyLoading, setVerifyLoading] = useState(false);
-  const [phoneVerified, setPhoneVerified] = useState(false);
-  const [phoneVerificationToken, setPhoneVerificationToken] = useState('');
-  const [verifiedPhone, setVerifiedPhone] = useState('');
-  const [resendIn, setResendIn] = useState(0);
-
   useEffect(() => {
     if (emailResendIn <= 0) return undefined;
 
@@ -75,16 +63,6 @@ export default function Register() {
 
     return () => window.clearInterval(timer);
   }, [emailResendIn]);
-
-  useEffect(() => {
-    if (resendIn <= 0) return undefined;
-
-    const timer = window.setInterval(() => {
-      setResendIn((value) => Math.max(0, value - 1));
-    }, 1000);
-
-    return () => window.clearInterval(timer);
-  }, [resendIn]);
 
   const update = (key) => (event) => {
     const value = event.target.value;
@@ -193,81 +171,8 @@ export default function Register() {
       phone: value,
     }));
 
-    if (value !== verifiedPhone) {
-      setPhoneVerified(false);
-      setPhoneVerificationToken('');
-      setOtp('');
-      setOtpSent(false);
-      setResendIn(0);
-    }
-
     setError('');
     setMessage('');
-  };
-
-  const handleSendOtp = async () => {
-    setError('');
-    setMessage('');
-
-    if (!/^\d{10}$/.test(form.phone)) {
-      const msg = 'Mobile number must contain exactly 10 digits.';
-      setError(msg);
-      toast.warning(msg);
-      return;
-    }
-
-    setOtpLoading(true);
-
-    try {
-      const result = await sendRegistrationOTP(form.phone);
-      setOtpSent(true);
-      setOtp('');
-      setPhoneVerified(false);
-      setPhoneVerificationToken('');
-      setVerifiedPhone('');
-      setResendIn(RESEND_SECONDS);
-      const msg = result.message || 'Verification OTP generated.';
-      setMessage(msg);
-      toast.success(msg);
-    } catch (err) {
-      setError(err.message);
-      toast.error(err?.message || 'Unable to send mobile OTP.');
-    } finally {
-      setOtpLoading(false);
-    }
-  };
-
-  const handleVerifyOtp = async () => {
-    setError('');
-    setMessage('');
-
-    if (!/^\d{6}$/.test(otp)) {
-      const msg = 'Enter the 6-digit mobile verification code.';
-      setError(msg);
-      toast.warning(msg);
-      return;
-    }
-
-    setVerifyLoading(true);
-
-    try {
-      const result = await verifyRegistrationOTP(form.phone, otp);
-      setPhoneVerified(true);
-      setPhoneVerificationToken(result.verificationToken);
-      setVerifiedPhone(form.phone);
-      setOtpSent(false);
-      setResendIn(0);
-      const msg = result.message || 'Mobile number verified successfully.';
-      setMessage(msg);
-      toast.success(msg);
-    } catch (err) {
-      setPhoneVerified(false);
-      setPhoneVerificationToken('');
-      setError(err.message);
-      toast.error(err?.message || 'Unable to verify mobile OTP.');
-    } finally {
-      setVerifyLoading(false);
-    }
   };
 
   const handleFile = (event) => {
@@ -335,10 +240,8 @@ export default function Register() {
       return;
     }
 
-    if (!phoneVerified || !phoneVerificationToken) {
-      const msg = 'Verify your mobile number before submitting registration.';
-      setError(msg);
-      toast.warning(msg);
+    if (!/^\d{10}$/.test(form.phone)) {
+      setError('Mobile number must contain exactly 10 digits.');
       return;
     }
 
@@ -368,7 +271,6 @@ export default function Register() {
       const result = await registerUser({
         ...form,
         emailVerificationToken,
-        phoneVerificationToken,
         aadhaar,
       });
 
@@ -388,7 +290,7 @@ export default function Register() {
     return (
       <AuthShell
         title="Registration submitted"
-        subtitle="Email and mobile verified — awaiting administrator approval"
+        subtitle="Email verified — awaiting administrator approval"
       >
         <div className="space-y-5">
           {error && <div className="alert-error">{error}</div>}
@@ -397,7 +299,7 @@ export default function Register() {
           <div className="alert-success flex items-start gap-3">
             <CheckCircle2 size={18} className="mt-0.5 shrink-0" />
             <span>
-              Your account, verified email ({form.email}), verified mobile ({form.phone}), and encrypted Aadhaar submission were created successfully. Administrator approval is required before signing in.
+              Your account, verified email ({form.email}), mobile number ({form.phone}), and encrypted Aadhaar submission were created successfully. Administrator approval is required before signing in.
             </span>
           </div>
 
@@ -425,7 +327,7 @@ export default function Register() {
     <AuthShell
       variant="wide"
       title="Create a user account"
-      subtitle="Verify your email and mobile number via OTP, upload your Aadhaar, and register once to own and receive legacy assets"
+      subtitle="Verify your email via OTP, upload your Aadhaar, and register once to own and receive legacy assets"
       footer={
         <p className="text-sm text-ink-500">
           Already registered?{' '}
@@ -565,97 +467,23 @@ export default function Register() {
           </p>
         </div>
 
-        <div className="registration-verification-card">
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <Smartphone size={17} className="text-brand-700" />
-              <p className="text-sm font-semibold text-ink-800">
-                Mobile verification
-              </p>
-            </div>
-
-            {phoneVerified && (
-              <span className="registration-verified-badge">
-                <CheckCircle2 size={14} />
-                Verified
-              </span>
-            )}
-          </div>
-
+        <div>
           <label className="field-label" htmlFor="phone">
             Mobile number
           </label>
-
-          <div className="registration-verification-row">
-            <input
-              id="phone"
-              type="tel"
-              inputMode="numeric"
-              className="field-input"
-              value={form.phone}
-              onChange={handlePhoneChange}
-              placeholder="10-digit mobile number"
-              autoComplete="tel"
-              minLength={10}
-              maxLength={10}
-              disabled={phoneVerified}
-              required
-            />
-
-            <button
-              type="button"
-              className="btn-secondary registration-otp-button"
-              onClick={handleSendOtp}
-              disabled={
-                otpLoading ||
-                phoneVerified ||
-                (otpSent && resendIn > 0)
-              }
-            >
-              {otpLoading && <Loader2 size={16} className="animate-spin" />}
-              {phoneVerified
-                ? 'Verified'
-                : otpSent
-                  ? resendIn > 0
-                    ? `Resend in ${resendIn}s`
-                    : 'Resend OTP'
-                  : 'Send OTP'}
-            </button>
-          </div>
-
-          {otpSent && !phoneVerified && (
-            <div className="registration-verification-row mt-3">
-              <input
-                type="text"
-                inputMode="numeric"
-                className="field-input"
-                value={otp}
-                onChange={(event) =>
-                  setOtp(
-                    event.target.value
-                      .replace(/\D/g, '')
-                      .slice(0, 6)
-                  )
-                }
-                placeholder="Enter 6-digit OTP"
-                autoComplete="one-time-code"
-              />
-
-              <button
-                type="button"
-                className="btn-primary registration-otp-button"
-                onClick={handleVerifyOtp}
-                disabled={verifyLoading || otp.length !== 6}
-              >
-                {verifyLoading && <Loader2 size={16} className="animate-spin" />}
-                Verify mobile
-              </button>
-            </div>
-          )}
-
-          <p className="mt-2 text-xs text-ink-400">
-            We will send a 6-digit OTP via SMS to your mobile number.
-          </p>
+          <input
+            id="phone"
+            type="tel"
+            inputMode="numeric"
+            className="field-input"
+            value={form.phone}
+            onChange={handlePhoneChange}
+            placeholder="10-digit mobile number"
+            autoComplete="tel"
+            minLength={10}
+            maxLength={10}
+            required
+          />
         </div>
 
         <div>

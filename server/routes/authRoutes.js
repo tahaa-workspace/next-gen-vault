@@ -12,8 +12,6 @@ import { registerLawyer } from "../controllers/lawyerRegistrationController.js";
 
 import {
     registerOwner,
-    requestRegistrationOTP,
-    verifyRegistrationOTP,
     requestRegistrationEmailOTP,
     verifyRegistrationEmailOTP,
     verifyRegistrationEmailLink,
@@ -30,7 +28,6 @@ import protect from "../middleware/authMiddleware.js";
 import upload from "../middleware/uploadMiddleware.js";
 
 import {
-    requireExactRegistrationMobile,
     requireStrongRegistrationPassword,
 } from "../middleware/registrationValidationMiddleware.js";
 
@@ -48,19 +45,6 @@ const router = Router();
 REGISTRATION
 =========================================================
 */
-
-router.post(
-    "/registration/send-otp",
-    verificationRateLimit,
-    requireExactRegistrationMobile,
-    requestRegistrationOTP
-);
-
-router.post(
-    "/registration/verify-otp",
-    requireExactRegistrationMobile,
-    verifyRegistrationOTP
-);
 
 router.post(
     "/registration/email/send-otp",

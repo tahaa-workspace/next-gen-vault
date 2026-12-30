@@ -45,7 +45,7 @@ export default function RegistrationChoice() {
               </p>
               <div className="mt-3 flex items-center gap-2 text-xs font-medium text-ink-500">
                 <ShieldCheck size={15} className="text-emerald-600" />
-                Email, mobile and Aadhaar verification required
+                Email and Aadhaar verification required
               </div>
             </div>
           </div>

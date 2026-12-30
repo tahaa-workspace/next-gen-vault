@@ -3,11 +3,9 @@ import crypto from 'crypto';
 
 import User from '../models/User.js';
 
-import RegistrationPhoneVerification from '../models/RegistrationPhoneVerification.js';
 import RegistrationEmailVerification from '../models/RegistrationEmailVerification.js';
 
 import { sendTransactionalEmail } from '../services/mailService.js';
-import { sendRegistrationSmsOtp } from '../services/smsService.js';
 import { writeAudit } from '../services/auditService.js';
 import { registrationOtpTemplate, registrationVerificationLinkTemplate } from '../services/emailTemplates.js';
 
@@ -20,18 +18,6 @@ import { validateUploadedFile } from '../services/fileValidationService.js';
 
 
 const SALT_ROUNDS = 12;
-
-const DEMO_MOBILES = new Set([
-  '+919054559272',
-  '+916352522036',
-  '+918238387089',
-  '+919106882453',
-  '+919316744194',
-  '+919999999999',
-  '+918888888888',
-  '+917777777777',
-  '+916666666666',
-]);
 
 const OTP_EXPIRY_MS =
   5 * 60 * 1000;
@@ -110,24 +96,6 @@ function isValidEmail(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
     email
   );
-}
-
-
-function isAllowedDemoMobile(
-  phone
-) {
-  return DEMO_MOBILES.has(
-    phone
-  );
-}
-
-
-function displayPhone(phone) {
-  return phone.startsWith(
-    '+91'
-  )
-    ? phone.slice(3)
-    : phone;
 }
 
 
@@ -296,408 +264,6 @@ function getRetryAfterSeconds(
       elapsed
     ) / 1000
   );
-}
-
-
-/*
-|--------------------------------------------------------------------------
-| SEND MOBILE OTP
-|--------------------------------------------------------------------------
-*/
-
-export async function requestRegistrationOTP(
-  req,
-  res
-) {
-  try {
-
-    const phone =
-      normalizePhone(
-        req.body?.phone
-      );
-
-
-    if (!phone) {
-      return res
-        .status(400)
-        .json({
-          message:
-            'Enter a valid 10-digit Indian mobile number.',
-        });
-    }
-
-
-    const existing =
-      await User.findOne({
-        phone,
-      }).lean();
-
-
-    if (existing) {
-      return res
-        .status(409)
-        .json({
-          message:
-            'An account with this mobile number already exists.',
-        });
-    }
-
-
-    let session =
-      await RegistrationPhoneVerification
-        .findOne({
-          phone,
-        })
-        .select(
-          '+otpHash +tokenHash'
-        );
-
-
-    const retryAfterSeconds =
-      getRetryAfterSeconds(
-        session?.lastSentAt
-      );
-
-
-    if (
-      retryAfterSeconds >
-      0
-    ) {
-      return res
-        .status(429)
-        .json({
-          message:
-            `Please wait ${retryAfterSeconds} seconds before requesting another OTP.`,
-
-          retryAfterSeconds,
-        });
-    }
-
-
-    const otp =
-      crypto
-        .randomInt(
-          100000,
-          1000000
-        )
-        .toString();
-
-
-    const otpHash =
-      await bcrypt.hash(
-        otp,
-        SALT_ROUNDS
-      );
-
-
-    const expiresAt =
-      new Date(
-        Date.now() +
-        OTP_EXPIRY_MS
-      );
-
-
-    if (!session) {
-
-      session =
-        await RegistrationPhoneVerification.create({
-          phone,
-          otpHash,
-          attempts: 0,
-          resendCount: 0,
-          lastSentAt:
-            new Date(),
-          tokenHash: null,
-          verifiedAt: null,
-          expiresAt,
-        });
-
-    } else {
-
-      session.otpHash =
-        otpHash;
-
-      session.attempts =
-        0;
-
-      session.resendCount =
-        (
-          session.resendCount ||
-          0
-        ) + 1;
-
-      session.lastSentAt =
-        new Date();
-
-      session.tokenHash =
-        null;
-
-      session.verifiedAt =
-        null;
-
-      session.expiresAt =
-        expiresAt;
-
-      await session.save();
-    }
-
-
-    let smsResult;
-    try {
-      smsResult = await sendRegistrationSmsOtp({
-        to: phone,
-        otp,
-      });
-    } catch (smsError) {
-      await RegistrationPhoneVerification.deleteOne({
-        phone,
-      });
-
-      console.error(
-        'Registration SMS OTP send error:',
-        smsError
-      );
-
-      return res
-        .status(500)
-        .json({
-          message:
-            smsError.message ||
-            'Unable to send the mobile OTP. Please check the SMS provider configuration and try again.',
-        });
-    }
-
-    return res
-      .status(200)
-      .json({
-        message:
-          smsResult?.provider === 'LOCAL'
-            ? 'OTP sent to your mobile number (check backend server terminal in local SMS mode).'
-            : 'OTP sent to your mobile number.',
-
-        phone,
-
-        expiresInSeconds:
-          OTP_EXPIRY_MS /
-          1000,
-      });
-
-  } catch (error) {
-
-    console.error(
-      'Registration OTP generation error:',
-      error
-    );
-
-    return res
-      .status(500)
-      .json({
-        message:
-          'Unable to send the mobile OTP. Please try again.',
-      });
-  }
-}
-
-
-/*
-|--------------------------------------------------------------------------
-| VERIFY MOBILE OTP
-|--------------------------------------------------------------------------
-*/
-
-export async function verifyRegistrationOTP(
-  req,
-  res
-) {
-  try {
-
-    const phone =
-      normalizePhone(
-        req.body?.phone
-      );
-
-    const otp =
-      String(
-        req.body?.otp ||
-        ''
-      ).trim();
-
-
-    if (!phone) {
-      return res
-        .status(400)
-        .json({
-          message:
-            'Enter a valid mobile number.',
-        });
-    }
-
-
-    if (
-      !/^\d{6}$/.test(
-        otp
-      )
-    ) {
-      return res
-        .status(400)
-        .json({
-          message:
-            'Enter the 6-digit OTP sent to your mobile number.',
-        });
-    }
-
-
-    const session =
-      await RegistrationPhoneVerification
-        .findOne({
-          phone,
-        })
-        .select(
-          '+otpHash +tokenHash'
-        );
-
-
-    if (
-      !session ||
-      !session.otpHash
-    ) {
-      return res
-        .status(404)
-        .json({
-          message:
-            'No active registration OTP was found. Please send a new OTP.',
-        });
-    }
-
-
-    if (
-      new Date() >
-      session.expiresAt
-    ) {
-
-      await RegistrationPhoneVerification.deleteOne({
-        _id:
-          session._id,
-      });
-
-      return res
-        .status(400)
-        .json({
-          message:
-            'OTP has expired. Please send a new OTP.',
-        });
-    }
-
-
-    if (
-      session.attempts >=
-      MAX_OTP_ATTEMPTS
-    ) {
-
-      await RegistrationPhoneVerification.deleteOne({
-        _id:
-          session._id,
-      });
-
-      return res
-        .status(429)
-        .json({
-          message:
-            'Maximum OTP attempts exceeded. Please start verification again.',
-        });
-    }
-
-
-    const approved =
-      await bcrypt.compare(
-        otp,
-        session.otpHash
-      );
-
-
-    if (!approved) {
-
-      session.attempts +=
-        1;
-
-      await session.save();
-
-      const attemptsRemaining =
-        MAX_OTP_ATTEMPTS -
-        session.attempts;
-
-
-      return res
-        .status(400)
-        .json({
-          message:
-            `Invalid OTP. ${attemptsRemaining} attempt${attemptsRemaining === 1 ? '' : 's'} remaining.`,
-        });
-    }
-
-
-    const verificationToken =
-      crypto
-        .randomBytes(32)
-        .toString('hex');
-
-
-    session.otpHash =
-      null;
-
-    session.attempts =
-      0;
-
-    session.tokenHash =
-      hashToken(
-        verificationToken
-      );
-
-    session.verifiedAt =
-      new Date();
-
-    session.expiresAt =
-      new Date(
-        Date.now() +
-        VERIFICATION_PROOF_EXPIRY_MS
-      );
-
-
-    await session.save();
-
-
-    return res
-      .status(200)
-      .json({
-        message:
-          'Mobile number verified successfully.',
-
-        verified:
-          true,
-
-        phone,
-
-        verificationToken,
-
-        expiresInSeconds:
-          VERIFICATION_PROOF_EXPIRY_MS /
-          1000,
-      });
-
-  } catch (error) {
-
-    console.error(
-      'Registration OTP verification error:',
-      error
-    );
-
-    return res
-      .status(500)
-      .json({
-        message:
-          'Failed to verify the demo OTP. Please try again.',
-      });
-  }
 }
 
 
@@ -1134,7 +700,6 @@ export async function registerOwner(
     email: rawEmail,
     emailVerificationToken,
     phone: rawPhone,
-    phoneVerificationToken,
     password,
     confirmPassword,
   } = req.body;
@@ -1155,7 +720,6 @@ export async function registerOwner(
     !email ||
     !emailVerificationToken ||
     !phone ||
-    !phoneVerificationToken ||
     !password ||
     !confirmPassword
   ) {
@@ -1163,7 +727,7 @@ export async function registerOwner(
       .status(400)
       .json({
         message:
-          'Name, username, verified email, verified mobile number, password, and confirmation are required.',
+          'Name, username, verified email, valid mobile number, password, and confirmation are required.',
       });
   }
 
@@ -1256,38 +820,6 @@ export async function registerOwner(
       });
   }
 
-  const phoneProof =
-    await RegistrationPhoneVerification
-      .findOne({
-        phone,
-        tokenHash:
-          hashToken(
-            String(
-              phoneVerificationToken
-            )
-          ),
-        verifiedAt: {
-          $ne:
-            null,
-        },
-        expiresAt: {
-          $gt:
-            new Date(),
-        },
-      })
-      .select(
-        '+tokenHash'
-      );
-
-  if (!phoneProof) {
-    return res
-      .status(403)
-      .json({
-        message:
-          'Mobile verification is missing or expired. Verify your mobile number again.',
-      });
-  }
-
   const normalizedUsername =
     username
       .trim()
@@ -1346,7 +878,7 @@ export async function registerOwner(
           true,
         phone,
         phoneVerified:
-          true,
+          false,
         passwordHash,
         role:
           'USER',
@@ -1383,11 +915,6 @@ export async function registerOwner(
         },
       });
 
-    await RegistrationPhoneVerification.deleteOne({
-      _id:
-        phoneProof._id,
-    });
-
     await RegistrationEmailVerification.deleteOne({
       _id:
         emailProof._id,
@@ -1401,10 +928,10 @@ export async function registerOwner(
       entityId:
         user._id,
       description:
-        'New user registration created with verified email and mobile number, queued for admin approval.',
+        'New user registration created with verified email, queued for admin approval.',
       metadata: {
         emailVerified: true,
-        phoneVerified: true,
+        phoneVerified: false,
       },
     });
 
@@ -1412,10 +939,10 @@ export async function registerOwner(
       .status(201)
       .json({
         message:
-          'Registration received. Your email and mobile number are verified, and your Aadhaar is awaiting administrator approval.',
+          'Registration received. Your email is verified, and your Aadhaar is awaiting administrator approval.',
 
         emailVerified: true,
-        phoneVerified: true,
+        phoneVerified: false,
 
         email:
           user.email,

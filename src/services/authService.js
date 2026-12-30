@@ -56,20 +56,6 @@ async function request(
    AUTHENTICATION
    ========================================================= */
 
-export async function sendRegistrationOTP(phone) {
-  return request('/auth/registration/send-otp', {
-    method: 'POST',
-    body: { phone },
-  });
-}
-
-export async function verifyRegistrationOTP(phone, otp) {
-  return request('/auth/registration/verify-otp', {
-    method: 'POST',
-    body: { phone, otp },
-  });
-}
-
 export async function sendRegistrationEmailOTP(email) {
   return request('/auth/registration/email/send-otp', {
     method: 'POST',
@@ -90,7 +76,6 @@ export async function registerUser({
   email,
   emailVerificationToken,
   phone,
-  phoneVerificationToken,
   password,
   confirmPassword,
   aadhaar,
@@ -102,7 +87,6 @@ export async function registerUser({
   formData.append('email', email);
   formData.append('emailVerificationToken', emailVerificationToken);
   formData.append('phone', phone);
-  formData.append('phoneVerificationToken', phoneVerificationToken);
   formData.append('password', password);
   formData.append('confirmPassword', confirmPassword);
   formData.append('aadhaar', aadhaar);
