@@ -328,7 +328,7 @@ export default function UserDashboard() {
               />
               <button disabled={uploading} className="btn-primary">
                 {uploading ? <Loader2 size={16} className="animate-spin" /> : <FilePlus2 size={16} />}
-                {uploading ? 'Uploading…' : 'Upload asset'}
+                {uploading ? 'Uploading…' : 'Upload'}
               </button>
             </div>
           </form>

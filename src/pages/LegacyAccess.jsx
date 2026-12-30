@@ -314,6 +314,14 @@ export default function LegacyAccess() {
                             <p className="text-xs text-slate-500">
                               Claim status: <strong>{claim.status}</strong>
                             </p>
+                            {claim.assignedLawyer && (
+                              <p className="mt-1 text-xs text-slate-500">
+                                Assigned lawyer:{' '}
+                                <strong>{claim.assignedLawyer.name}</strong>
+                                {claim.assignedLawyer.city ? ` · ${claim.assignedLawyer.city}` : ''}
+                                {claim.assignedLawyer.email ? ` (${claim.assignedLawyer.email})` : ''}
+                              </p>
+                            )}
                             <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                               {progress.steps.map((step, index) => {
                                 const done = index < progress.completed;
